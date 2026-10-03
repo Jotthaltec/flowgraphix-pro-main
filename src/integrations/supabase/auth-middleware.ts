@@ -2,6 +2,7 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
+import { supabaseFetchFor } from "@/lib/db-access";
 import type { Database } from "./types";
 
 export const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
@@ -40,11 +41,13 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
       throw new Response("Unauthorized: No token provided", { status: 401 });
     }
 
+    const readOnlyFetch = supabaseFetchFor(SUPABASE_URL);
     const supabase = createClient<Database>(SUPABASE_URL!, SUPABASE_PUBLISHABLE_KEY!, {
       global: {
         headers: {
           Authorization: `Bearer ${token}`,
         },
+        ...(readOnlyFetch ? { fetch: readOnlyFetch } : {}),
       },
       auth: {
         storage: undefined,

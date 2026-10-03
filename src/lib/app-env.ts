@@ -64,3 +64,101 @@ export const APP_ENVIRONMENT_LABEL: Record<AppEnvironment, string> = {
   producao: "Produção",
   desconhecido: "Banco desconhecido",
 };
+
+/* ==========================================================================
+   Quem pode gravar em produção — mesma regra do site (Nexus-Printi,
+   src/lib/supabase/environment.ts).
+
+   O banco de produção só aceita gravação a partir do deploy de produção da
+   Vercel. Preview e build local apontando para produção ficam SOMENTE
+   LEITURA: sem chave administrativa e com as escritas barradas antes de sair
+   da aplicação. Não existe projeto de homologação na nuvem; a jornada
+   completa roda na homologação local (scripts/homolog-local.sh).
+   ========================================================================== */
+
+export type DeployEnv = "production" | "preview" | "development" | "local";
+
+/** `vercelEnv` é o VERCEL_ENV da build (embutido como VITE_DEPLOY_ENV). */
+export function resolveDeployEnv(input: { vercelEnv?: string | null; dev?: boolean }): DeployEnv {
+  if (input.dev) return "development";
+  if (input.vercelEnv === "production") return "production";
+  if (input.vercelEnv === "preview" || input.vercelEnv === "development") return "preview";
+  return "local";
+}
+
+export function productionWritesAllowed(
+  deployEnv: DeployEnv,
+  supabaseUrl: string | undefined,
+): boolean {
+  return classifySupabaseUrl(supabaseUrl) !== "producao" || deployEnv === "production";
+}
+
+/** Motivo para recusar a build de preview, ou `null`. */
+export function previewBuildProblem(input: {
+  deployEnv: DeployEnv;
+  hasAdminKey: boolean;
+}): string | null {
+  if (input.deployEnv === "preview" && input.hasAdminKey) {
+    return (
+      "SUPABASE_SERVICE_ROLE_KEY/SUPABASE_SECRET_KEY está definida no ambiente Preview da Vercel. " +
+      "O preview lê a produção em modo somente leitura e não pode ter a chave administrativa: remova-a do Preview."
+    );
+  }
+  return null;
+}
+
+/** RPCs que só leem (são POST no PostgREST): liberadas no modo somente leitura. */
+export const READ_ONLY_RPCS: ReadonlySet<string> = new Set([
+  "data_mode",
+  "marketing_overview",
+  "marketing_signal_status",
+  "marketing_correction_options",
+  "marketing_attributed_orders",
+  "meta_capi_config",
+]);
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const AUTH_ALLOWED = [/^\/auth\/v1\/token$/, /^\/auth\/v1\/logout$/];
+const STORAGE_ALLOWED = [/^\/storage\/v1\/object\/list\//, /^\/storage\/v1\/object\/sign\//];
+
+export function isWriteRequest(method: string | undefined, url: string): boolean {
+  if (SAFE_METHODS.has((method ?? "GET").toUpperCase())) return false;
+  let path: string;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return true;
+  }
+  const rpc = /^\/rest\/v1\/rpc\/([^/?]+)$/.exec(path);
+  if (rpc) return !READ_ONLY_RPCS.has(decodeURIComponent(rpc[1]));
+  if (path.startsWith("/auth/v1/")) return !AUTH_ALLOWED.some((re) => re.test(path));
+  if (path.startsWith("/storage/v1/")) return !STORAGE_ALLOWED.some((re) => re.test(path));
+  return true;
+}
+
+export const READ_ONLY_MESSAGE =
+  "Ambiente somente leitura: este endereço lê os dados de produção, mas não grava nada.";
+
+/** fetch dos clients Supabase no modo somente leitura: escritas recebem 403. */
+export function readOnlyFetch(base: typeof fetch = fetch): typeof fetch {
+  return async (input, init) => {
+    const request = input instanceof Request ? input : null;
+    const url = request ? request.url : String(input);
+    const method = init?.method ?? request?.method ?? "GET";
+    if (isWriteRequest(method, url)) {
+      return new Response(
+        JSON.stringify({
+          code: "READ_ONLY_ENVIRONMENT",
+          message: READ_ONLY_MESSAGE,
+          details: null,
+          hint: null,
+          msg: READ_ONLY_MESSAGE,
+          error: "read_only_environment",
+          error_description: READ_ONLY_MESSAGE,
+        }),
+        { status: 403, headers: { "content-type": "application/json" } },
+      );
+    }
+    return base(input, init);
+  };
+}

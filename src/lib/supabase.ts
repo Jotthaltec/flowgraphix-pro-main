@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { supabaseFetchFor } from "@/lib/db-access";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 // Suporte as variáveis de ambiente (PUBLISHABLE_KEY) ou o padrão normal (ANON_KEY)
@@ -11,7 +12,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+const readOnlyFetch = supabaseFetchFor(supabaseUrl);
 export const supabase = createClient(supabaseUrl || "", supabaseAnonKey || "", {
+  global: readOnlyFetch ? { fetch: readOnlyFetch } : undefined,
   auth: {
     persistSession: true,
     autoRefreshToken: true,

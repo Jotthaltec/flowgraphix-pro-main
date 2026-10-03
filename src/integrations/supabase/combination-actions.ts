@@ -18,6 +18,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
+import { assertAdminAllowed } from "@/lib/db-access";
 import type { Database, Tables, TablesInsert } from "@/integrations/supabase/types";
 import { importCombinationsFromProduct } from "@/services/combinationImporter";
 
@@ -32,6 +33,7 @@ function getServerSupabase() {
     );
   }
 
+  assertAdminAllowed(url);
   return createClient<Database>(url, key);
 }
 

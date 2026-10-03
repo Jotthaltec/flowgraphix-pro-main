@@ -4,6 +4,7 @@
 // For user-authenticated queries (with RLS), use the auth middleware instead.
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
+import { assertAdminAllowed } from "@/lib/db-access";
 
 function createSupabaseAdminClient() {
   const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -21,6 +22,9 @@ function createSupabaseAdminClient() {
     console.error(`[Supabase] ${message}`);
     throw new Error(message);
   }
+
+  // Preview e build local sobre a produção não usam a chave administrativa.
+  assertAdminAllowed(SUPABASE_URL);
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_ADMIN_KEY, {
     auth: {
