@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   Search,
   Star,
-  MapPin,
+  MapPinOff,
   Phone,
   MoreVertical,
   Loader2,
@@ -216,13 +216,6 @@ function LeadsPage() {
     setIsModalOpen(true);
   }
 
-  const handleGoogleMapsSearch = () => {
-    toast.info(
-      "A busca no Google Maps via Edge Function requer configuração da Chave de API do GCP no painel do Supabase. A funcionalidade está desativada no momento.",
-      { duration: 5000 },
-    );
-  };
-
   function getStatusVariant(status: string) {
     switch (status) {
       case "fechado":
@@ -251,36 +244,15 @@ function LeadsPage() {
         }}
       />
 
-      <Card className="p-4 mb-4">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-4 relative">
-            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Cidade ou bairro para busca (G.Maps)"
-              className="pl-9"
-              defaultValue="São Paulo, SP"
-            />
+      <Card className="p-4 mb-4 border-dashed bg-muted/40" role="status">
+        <div className="flex items-start gap-3">
+          <MapPinOff className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+          <div className="space-y-1">
+            <p className="text-sm font-medium">Busca de leads no Google Maps indisponível</p>
+            <p className="text-xs text-muted-foreground">
+              A integração ainda não está configurada. Cadastre leads com “Novo lead manual”.
+            </p>
           </div>
-          <div className="md:col-span-2">
-            <Input placeholder="Raio (km)" defaultValue="5" />
-          </div>
-          <div className="md:col-span-3">
-            <Select defaultValue="Restaurantes">
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORIES.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button className="md:col-span-3" onClick={handleGoogleMapsSearch}>
-            <Search className="h-4 w-4 mr-1" /> Buscar leads via API
-          </Button>
         </div>
       </Card>
 
