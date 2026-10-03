@@ -4,14 +4,7 @@
  * Ver supabase/migrations/20260929010000_modelo_sincronizacao_produtos.sql.
  */
 export type ProductSyncStatus =
-  | "native"
-  | "pending"
-  | "syncing"
-  | "synced"
-  | "stale"
-  | "attention"
-  | "error"
-  | "archived";
+  "native" | "pending" | "syncing" | "synced" | "stale" | "attention" | "error" | "archived";
 
 type BadgeVariant = "success" | "warning" | "destructive" | "info" | "muted";
 

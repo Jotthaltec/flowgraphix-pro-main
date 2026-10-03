@@ -8,7 +8,6 @@ import {
   XCircle,
   Package,
   Truck,
-  Tag,
   ChevronDown,
   X,
   Eye,

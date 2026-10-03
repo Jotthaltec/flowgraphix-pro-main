@@ -13,7 +13,6 @@
 
 import type {
   QuoteItemCalculation,
-  FreightQuote,
   SelectedExtra,
   SelectedService,
 } from "@/types/combinationTypes";

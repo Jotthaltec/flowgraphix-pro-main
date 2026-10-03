@@ -47,15 +47,11 @@ import { StatusBadge } from "@/components/status-badge";
 
 interface TechnicalSheetEditorProps {
   productionOrderItemId: string;
-  onSaved?: () => void;
 }
 
 const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-export function TechnicalSheetEditor({
-  productionOrderItemId,
-  onSaved,
-}: TechnicalSheetEditorProps) {
+export function TechnicalSheetEditor({ productionOrderItemId }: TechnicalSheetEditorProps) {
   const queryClient = useQueryClient();
   const db = supabase;
   const [activeTab, setActiveTab] = useState("specs");

@@ -38,7 +38,13 @@ export default tseslint.config(
         },
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
-      "@typescript-eslint/no-unused-vars": "off",
+      // Exceções intencionais, as mesmas que o tsconfig aceita:
+      // - parâmetro ignorado de propósito (ex.: callback de String.replace) leva prefixo "_";
+      // - `const { campo, ...resto } = obj` é o jeito de tirar um campo do payload.
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", ignoreRestSiblings: true },
+      ],
     },
   },
   eslintPluginPrettier,

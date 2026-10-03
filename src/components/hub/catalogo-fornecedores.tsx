@@ -31,14 +31,10 @@ import {
   Loader2,
   Globe,
   Building2,
-  Mail,
-  Phone,
-  Settings,
   Save,
   Trash2,
   Edit3,
   ShieldCheck,
-  CheckSquare,
   UserCog,
 } from "lucide-react";
 import { toast } from "sonner";

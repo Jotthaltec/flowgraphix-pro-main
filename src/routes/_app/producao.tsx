@@ -2,18 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
-import {
-  Clock,
-  Zap,
-  AlertTriangle,
-  Loader2,
-  Factory,
-  Package,
-  Edit,
-  CheckSquare,
-  Printer,
-  BarChart3,
-} from "lucide-react";
+import { Loader2, Factory, Package, Edit, Printer, BarChart3 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { ProductionDashboard } from "@/components/production/production-dashboard";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { TechnicalSheetEditor } from "@/components/production/technical-sheet-editor";
 import { STORE_STAGES, STORE_STAGE_LABEL } from "@/lib/store-production";
 import { ORDER_BOARD_COLUMNS, orderStatusMeta, toneVariant } from "@/lib/store-domain-ui";
@@ -492,10 +481,7 @@ function ProducaoPage() {
       >
         <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto bg-background/95 backdrop-blur">
           {selectedProductionItemId && (
-            <TechnicalSheetEditor
-              productionOrderItemId={selectedProductionItemId}
-              onSaved={() => setSelectedProductionItemId(null)}
-            />
+            <TechnicalSheetEditor productionOrderItemId={selectedProductionItemId} />
           )}
         </DialogContent>
       </Dialog>

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus, Search, MoreVertical, Loader2, Edit, Trash2 } from "lucide-react";
+import { Search, MoreVertical, Loader2, Edit, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

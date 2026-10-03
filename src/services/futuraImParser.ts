@@ -161,11 +161,7 @@ function extractBreadcrumb(html: string): string[] {
 // Preços por tiragem (seção 11)
 // ---------------------------------------------------------------------------
 
-export function extractPriceTiers(
-  html: string,
-  collectedAt: string,
-  currentId?: string,
-): ImportedPriceTier[] {
+export function extractPriceTiers(html: string, collectedAt: string): ImportedPriceTier[] {
   const tiers: ImportedPriceTier[] = [];
   const seen = new Set<number>();
 
@@ -433,7 +429,7 @@ export function parseFuturaImProduct(html: string, sourceUrl: string): ImportedP
   }
 
   // Tiragens
-  const price_tiers = extractPriceTiers(html, collectedAt, external_id);
+  const price_tiers = extractPriceTiers(html, collectedAt);
   // Garante a tiragem atualmente selecionada (do dataLayer) se a tabela não a trouxe.
   if (currentPrice > 0) {
     const dlQty = dlItem?.item_name ? parseQuantity(dlItem.item_name) : 0;

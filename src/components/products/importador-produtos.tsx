@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import {
@@ -164,7 +163,6 @@ const nextId = () => `q${++seq}-${Date.now()}`;
 
 export function ImportadorProdutos() {
   const { profile } = useAuth();
-  const navigate = useNavigate();
 
   const [mode, setMode] = useState<Mode>("single");
   const [singleUrl, setSingleUrl] = useState("");

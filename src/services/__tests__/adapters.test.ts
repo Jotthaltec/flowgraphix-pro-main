@@ -7,7 +7,6 @@ import {
   registerAdapter,
   unregisterAdapter,
   FuturaImAdapter,
-  GenericJsonLdAdapter,
 } from "@/services/adapters";
 import type { SupplierAdapter } from "@/services/adapters";
 

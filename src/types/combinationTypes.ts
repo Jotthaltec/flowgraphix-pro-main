@@ -24,21 +24,11 @@ export type PriceStatus = "confirmed" | "unconfirmed" | "outdated" | "revalidate
 
 /** Status de revalidação do orçamento. */
 export type RevalidationStatus =
-  | "not_required"
-  | "pending"
-  | "revalidated"
-  | "changed"
-  | "approved_override";
+  "not_required" | "pending" | "revalidated" | "changed" | "approved_override";
 
 /** Tipo de acabamento extra. */
 export type ExtraType =
-  | "finishing"
-  | "cutting"
-  | "lamination"
-  | "coating"
-  | "folding"
-  | "binding"
-  | "other";
+  "finishing" | "cutting" | "lamination" | "coating" | "folding" | "binding" | "other";
 
 /** Resultado de um teste de paridade. */
 export type CalcTestResult = "pending" | "passed" | "failed" | "error";

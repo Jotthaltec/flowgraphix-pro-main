@@ -8,17 +8,14 @@
  * Permite: manter preço, recalcular, trocar fornecedor, solicitar aprovação.
  */
 
-import { useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
   Check,
   RefreshCw,
-  Repeat,
   Shield,
   TrendingUp,
   TrendingDown,
-  Minus,
   XCircle,
 } from "lucide-react";
 import {
@@ -30,7 +27,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/status-badge";
 
 const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 

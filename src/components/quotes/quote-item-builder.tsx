@@ -1,17 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Package,
-  Search,
-  ChevronDown,
-  X,
-  Truck,
-  Plus,
-  Trash2,
-  Settings2,
-  Loader2,
-} from "lucide-react";
+import { Package, Search, X, Truck, Plus, Trash2, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

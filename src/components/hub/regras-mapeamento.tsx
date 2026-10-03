@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,21 +15,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/status-badge";
-import {
-  Cpu,
-  Search,
-  Trash2,
-  Loader2,
-  Play,
-  ToggleLeft,
-  HelpCircle,
-  Settings,
-  CheckSquare,
-} from "lucide-react";
+import { Cpu, Search, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function RegrasMapeamento() {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
 

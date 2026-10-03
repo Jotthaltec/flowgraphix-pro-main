@@ -4,16 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import {
-  Settings2,
-  Plus,
-  Edit,
-  Trash2,
-  Loader2,
-  Layers,
-  AlignLeft,
-  CheckSquare,
-} from "lucide-react";
+import { Plus, Edit, Loader2, Layers, AlignLeft, CheckSquare } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";

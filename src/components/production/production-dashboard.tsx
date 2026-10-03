@@ -5,7 +5,6 @@ import {
   Factory,
   AlertTriangle,
   CheckCircle2,
-  Clock,
   TrendingUp,
   PackageMinus,
   BarChart3,

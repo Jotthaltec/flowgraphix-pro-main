@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables, TablesUpdate } from "@/integrations/supabase/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +21,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -67,7 +65,6 @@ const jsonObject = <T extends object>(value: Json | null): T =>
   (value && typeof value === "object" && !Array.isArray(value) ? value : {}) as T;
 
 export function ProdutosImportados({ onNavigateToDrafts }: ProdutosImportadosProps) {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
@@ -808,7 +805,6 @@ export function ProdutosImportados({ onNavigateToDrafts }: ProdutosImportadosPro
               </TableHeader>
               <TableBody>
                 {filteredProducts.map((p) => {
-                  const hasSupplier = p.suppliers && p.suppliers.name;
                   const marginPercent = p.margin_percent || p.target_margin || 0;
                   const cost = p.cost_price || p.base_cost || 0;
                   const sale = p.sale_price || p.suggested_price || 0;

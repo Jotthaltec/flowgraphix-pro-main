@@ -75,12 +75,10 @@ function DashboardPage() {
       ]);
 
       // Calculate Revenue
-      let faturamentoMes = 0;
       let faturamentoAno = 0;
 
       orders?.forEach((o) => {
         const val = Number(o.total_value) || 0;
-        const createdDate = new Date(o.created_at);
 
         // Revenue calculation (100% for paid, 50% for upfront paid)
         let revenueContribution = 0;
@@ -91,13 +89,6 @@ function DashboardPage() {
         }
 
         faturamentoAno += revenueContribution;
-
-        if (
-          createdDate.getMonth() === now.getMonth() &&
-          createdDate.getFullYear() === now.getFullYear()
-        ) {
-          faturamentoMes += revenueContribution;
-        }
       });
 
       const orcamentosAbertos =

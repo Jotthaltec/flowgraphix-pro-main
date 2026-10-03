@@ -26,13 +26,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/status-badge";
 import {
   ShoppingCart,
-  ExternalLink,
   Send,
   Trash2,
   Edit3,
@@ -41,7 +39,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Globe,
-  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 

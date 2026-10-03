@@ -18,18 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  Loader2,
-  User,
-  ShoppingCart,
-  Calculator,
-  FileText,
-  Calendar,
-  Percent,
-} from "lucide-react";
+import { Loader2, User, ShoppingCart, Calculator, FileText, Calendar, Percent } from "lucide-react";
 import { QuoteItemBuilder, QuoteItemData } from "@/components/quotes/quote-item-builder";
 
 export const Route = createFileRoute("/_app/novo-orcamento")({

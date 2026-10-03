@@ -223,7 +223,7 @@ export function extractProductFromHtml(
         }
       }
     }
-  } catch (e) {
+  } catch {
     // ignora erros de JSON-LD malformado no HTML
   }
 
@@ -886,11 +886,11 @@ function decodeHtmlEntities(str: string): string {
   // Fallback / Servidor: decodifica entidades básicas e hexadecimais comuns
   let decoded = str;
   // Resolve entidades hexadecimais (ex: &#xE3; ou &#xe3;)
-  decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (match, hex) => {
+  decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (_match, hex) => {
     return String.fromCharCode(parseInt(hex, 16));
   });
   // Resolve entidades decimais (ex: &#227;)
-  decoded = decoded.replace(/&#([0-9]+);/g, (match, dec) => {
+  decoded = decoded.replace(/&#([0-9]+);/g, (_match, dec) => {
     return String.fromCharCode(parseInt(dec, 10));
   });
   // Entidades nomeadas comuns

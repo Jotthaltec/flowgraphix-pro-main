@@ -11,7 +11,6 @@ import {
   Key,
   ShieldCheck,
   Sparkles,
-  RefreshCw,
   Loader2,
   CheckCircle2,
   XCircle,

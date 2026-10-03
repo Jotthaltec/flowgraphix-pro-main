@@ -39,8 +39,7 @@ type ExtraRow = Tables<"product_extras">;
 
 /** Opção de um eixo em products.variations (texto ou objeto, conforme o importador). */
 type VariationOption =
-  | string
-  | { value?: string; name?: string; label?: string; external_id?: string | null };
+  string | { value?: string; name?: string; label?: string; external_id?: string | null };
 type VariationAxis = { name?: string; values?: VariationOption[]; options?: VariationOption[] };
 type ExtraService = {
   name?: string;

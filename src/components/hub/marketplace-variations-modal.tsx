@@ -14,16 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { StatusBadge } from "@/components/status-badge";
 import {
   ShoppingCart,
   Loader2,
@@ -32,8 +22,6 @@ import {
   Trash2,
   Check,
   Eye,
-  RefreshCcw,
-  ChevronDown,
   ChevronUp,
   Package,
 } from "lucide-react";
@@ -152,9 +140,6 @@ export function MarketplaceVariationsModal({
 
   // Combos selecionados para publicar (por padrão todos)
   const [selectedCombos, setSelectedCombos] = useState<Set<string>>(() => new Set());
-
-  // Inicializa seleção de combos quando muda
-  const allComboLabels = useMemo(() => new Set(combos.map((c) => c.label)), [combos]);
 
   const toggleQty = (qty: number) => {
     setSelectedQties((prev) =>

@@ -15,7 +15,6 @@
  */
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
 import {
   Package,
   ChevronRight,
@@ -39,7 +38,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { StatusBadge } from "@/components/status-badge";
 
 import {
   getCompatibleValues,
