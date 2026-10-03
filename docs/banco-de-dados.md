@@ -1,0 +1,133 @@
+# Banco de dados: fonte única, ambientes e comandos seguros
+
+A loja (Nexus-Printi) e o CRM (Printiflow) usam **o mesmo projeto Supabase**
+(`gkbbzypdakjrvxwvfjlc`). O CRM ocupa o schema `public`, a loja o `store`, e
+triggers e RPCs no banco fazem a ponte entre os dois. Um erro de migração ou um
+script apontado para o lugar errado afeta os dois sistemas ao mesmo tempo.
+
+## Fonte única de migrações
+
+**`Printiflow/supabase/migrations` é a única fonte de migrações do banco.**
+
+| | `Nexus-Printi/supabase` | `Printiflow/supabase` |
+|---|---|---|
+| Schema que cria | `public` (modelo da loja anterior a 01/08/2026) | `store` + `public` |
+| Migrações | 5 arquivos, todos anteriores à unificação | histórico completo, até hoje |
+| Replay, ensaio e rollback | não tem | `scripts/db-replay.sh`, `scripts/db-rehearsal.sh`, `supabase/rollback/` |
+| Situação | **aposentado**: cada arquivo aborta se for executado | em uso |
+
+Os SQL do site (`supabase/migrations/000*.sql`, `seed.sql`, `setup.sql`) ficam
+no repositório só como histórico. Cada um começa com uma trava
+(`\set ON_ERROR_STOP on` + `raise exception`) que aborta a execução no SQL
+Editor e no `psql`. Rodá-los recriaria a loja em `public`, em cima das tabelas
+do CRM.
+
+Migração nova: sempre um arquivo novo em `Printiflow/supabase/migrations`,
+mesmo quando a mudança é só da loja (`store`).
+
+## Ambientes
+
+Não existe projeto Supabase de homologação na nuvem (branching exige plano
+pago). A regra é uma só, aplicada no código dos dois sistemas
+(`Nexus-Printi/src/lib/supabase/environment.ts` e `Printiflow/src/lib/app-env.ts`):
+
+> **O banco de produção só aceita gravação a partir do deploy de produção da Vercel.**
+
+| Onde roda | Banco | Acesso |
+|---|---|---|
+| Deploy de produção (Vercel, `main`) | produção | leitura e escrita |
+| Preview da Vercel (PR, outras branches) | produção | **somente leitura** |
+| `next build` / `next start` / `vite build` local | produção | **somente leitura** |
+| `next dev` / `vite dev` sem homologação | produção | **somente leitura** |
+| `next dev` / `vite dev` com `.env.development.local` | Supabase local | leitura e escrita |
+| Scripts de teste e massa de dados | Supabase local | leitura e escrita; recusam qualquer outro banco |
+
+O modo somente leitura funciona assim:
+
+- a chave administrativa (service role / secret key) não é usada: as funções
+  que dependem dela respondem "operação administrativa indisponível";
+- os clients Supabase recebem um `fetch` que devolve 403 para toda gravação
+  (POST/PATCH/PUT/DELETE em tabelas, RPCs que não estão na lista de leitura,
+  upload no Storage, cadastro e alteração de conta) sem chegar à rede. Login e
+  renovação de sessão continuam funcionando;
+- a tela avisa: faixa fixa no site e selo "somente leitura" no cabeçalho do CRM.
+
+### Travas de build
+
+- **Preview com chave administrativa é recusado.** Se `SUPABASE_SERVICE_ROLE_KEY`
+  (ou `SUPABASE_SECRET_KEY`, no CRM) estiver definida no ambiente Preview da
+  Vercel, a build falha com a mensagem "Build recusada".
+- O deploy de produção do site só aceita o banco de produção.
+- A build de produção do CRM só aceita a URL de produção (`productionBuildProblem`).
+
+### Ação manual pendente na Vercel
+
+Até 03/10/2026, os projetos `nexus-printi` e `printiflow` tinham
+`SUPABASE_SERVICE_ROLE_KEY` no ambiente **Preview**. Com as travas acima, o
+próximo preview falha até a variável ser removida:
+
+1. Vercel → projeto → Settings → Environment Variables.
+2. Em `SUPABASE_SERVICE_ROLE_KEY`, remova o alvo **Preview** (mantenha **Production**).
+3. Repita nos dois projetos.
+
+## Homologação local
+
+A jornada completa (pedido, pagamento, produção, financeiro) roda num Supabase
+local com cópia da produção:
+
+```bash
+cd Printiflow
+npx supabase start                                  # stack local (Docker)
+bash scripts/homolog-local.sh refresh <dump>        # carrega a cópia (faz backup antes)
+bash scripts/homolog-local.sh status
+```
+
+O site e o CRM apontam para ela com `.env.development.local` (só vale em
+`next dev` / `vite dev`). Roteiro e login local: `scripts/homolog-local.sh` e
+`scripts/homolog-e2e/`.
+
+## Procedimento de migração
+
+1. **Backup lógico** da produção antes de qualquer migração, guardado fora do
+   repositório (contém dados reais):
+   ```bash
+   pg_dump --dbname="$SUPABASE_DB_URL" --schema=store --schema=public \
+     --schema=private --format=custom --no-owner \
+     --file=../backups/producao-$(date +%Y%m%d-%H%M%S).dump
+   ```
+2. **Ensaio sobre a cópia**, num container descartável:
+   ```bash
+   bash scripts/db-rehearsal.sh restore ../backups/<dump>
+   bash scripts/db-rehearsal.sh apply supabase/migrations/<nova>.sql
+   bash scripts/db-rehearsal.sh test
+   ```
+3. **Replay do histórico** em banco limpo: `bash scripts/db-replay.sh --fresh`.
+4. **Rollback escrito antes de aplicar**: `supabase/rollback/<migração>.down.sql`,
+   ensaiado também (`db-rehearsal.sh apply supabase/rollback/<...>.down.sql`).
+5. **Aplicar em produção**, com o backup do passo 1 em mãos, pelo caminho em
+   uso (`npx supabase db push --db-url "$SUPABASE_DB_URL"` a partir de
+   `Printiflow/`, ou `apply_migration` do MCP). Sempre com autorização explícita.
+
+### Rollback
+
+- Mudança de schema: aplicar o `.down.sql` correspondente em `supabase/rollback/`.
+- Perda de dados: restaurar o dump do passo 1 (`pg_restore`), schema por schema,
+  depois de avaliar o que entrou em produção desde o backup.
+- Mudança de código (estas travas): `git revert` do commit; nada no banco depende delas.
+
+## Comandos do site (Nexus-Printi)
+
+| Comando | Situação |
+|---|---|
+| `db:reset`, `db:rebuild` | aposentado: apagava o schema `public` (do CRM). O código destrutivo saiu do arquivo |
+| `db:migrate`, `db:setup-sql`, `db:verify` | aposentados: schema antigo da loja em `public` |
+| `deploy` | aposentado: FTP sem criptografia que enviava o `.env.local` para `public_html`. O site é publicado pela Vercel |
+| `db:inspect` | só lê; mostra o schema `public` |
+| `fluxo:grafica` | só no Supabase local (lê `.env.development.local`); `fluxo:preflight` só lê e roda em qualquer banco |
+| `migracao:ensaio` | só no Supabase local (já recusava host remoto) |
+| `node scripts/db-e2e.mjs` | só no Supabase local |
+| `node scripts/create-admin.mjs` | em produção exige `--confirmar-producao` |
+
+Os scripts que gravam passam por `Nexus-Printi/scripts/db-guard.mjs`, que
+classifica o alvo (URL da API ou string de conexão do pooler) sem nunca
+imprimir usuário ou senha.
