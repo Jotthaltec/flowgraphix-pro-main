@@ -2,19 +2,19 @@
 
 ## Fase 1 — Baseline e UX honesta (P0)
 
-- [ ] Corrigir os erros atuais do lint.
-- [ ] Corrigir a dependência do efeito de inicialização do `ProductEditor`.
-- [ ] Remover/desabilitar claramente busca, notificações e “Novo” sem ação.
-- [ ] Simplificar a busca de Google Maps desativada para não simular um formulário funcional.
-- [ ] Checkpoint: lint, testes e build verdes.
+- [x] Corrigir os erros atuais do lint.
+- [x] Corrigir a dependência do efeito de inicialização do `ProductEditor`.
+- [x] Remover/desabilitar claramente busca, notificações e “Novo” sem ação.
+- [x] Simplificar a busca de Google Maps desativada para não simular um formulário funcional.
+- [x] Checkpoint: lint, testes e build verdes.
 
 ## Fase 2 — Barreira contra código morto (P0)
 
-- [ ] Limpar símbolos órfãos nos componentes do Hub.
-- [ ] Limpar símbolos órfãos nas rotas.
-- [ ] Limpar símbolos órfãos em produtos, orçamentos, serviços e testes.
-- [ ] Ativar as verificações TypeScript/ESLint de não usados.
-- [ ] Checkpoint: zero diagnóstico de não usado e pipeline verde.
+- [x] Limpar símbolos órfãos nos componentes do Hub.
+- [x] Limpar símbolos órfãos nas rotas.
+- [x] Limpar símbolos órfãos em produtos, orçamentos, serviços e testes.
+- [x] Ativar as verificações TypeScript/ESLint de não usados.
+- [x] Checkpoint: zero diagnóstico de não usado e pipeline verde.
 
 ## Fase 3 — Código inalcançável (P1)
 
@@ -63,3 +63,25 @@
 - [ ] Se remover, apagar todos os artefatos órfãos associados.
 - [ ] Checkpoint final: código, documentação e dependências coerentes com a decisão.
 
+
+## Estado verificado — 03/10/2026
+
+Fases 1 e 2 conferidas no diff local (ainda não commitado): só saem imports, variáveis e
+props sem uso; a busca/sino/“Novo” do cabeçalho e o formulário falso do Google Maps viram
+estados honestos. Nenhuma funcionalidade real removida em produtos, importação,
+orçamentos, produção, leads ou arquivos. `routeTree.gen.ts` mudou só em fim de linha.
+
+- Lint: 0 erros, 7 avisos `react-refresh/only-export-components` (wrappers `ui/*` e `use-auth`).
+- TypeScript (`noUnusedLocals`/`noUnusedParameters` ligados): limpo.
+- Testes: 359/359.
+- Build: aprovado, com avisos:
+  - `createServerFn().inputValidator()` depreciado em `importer-actions.ts` (7 usos) e
+    `combination-actions.ts` → migrar para `validator()` (Fase 3/4).
+  - chunk `index` do cliente com ~592 KB (> 500 KB) e `dashboard` com ~420 KB.
+
+Pendências registradas:
+
+- [ ] `TechnicalSheetEditor` nunca chamou `onSaved`: o diálogo da ficha técnica em Produção
+      não fecha sozinho após salvar (comportamento anterior, não regressão).
+- [ ] Dois lockfiles (`package-lock.json` e `bun.lock`): definir o gerenciador oficial.
+- [ ] Commitar o saneamento das Fases 1–2 (plano de commits no relatório da Fase 0).
