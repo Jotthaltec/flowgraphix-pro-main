@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,7 +53,6 @@ import {
   Save,
   Wand2,
   Download,
-  Star,
   Calculator,
 } from "lucide-react";
 
@@ -337,9 +336,7 @@ type EditorMeta = {
 
 /** Eixo de variação do fornecedor em products.variations (formatos antigos e novos). */
 type SupplierOption =
-  | string
-  | number
-  | { value?: string | number; cost?: number | null; sell?: number | null };
+  string | number | { value?: string | number; cost?: number | null; sell?: number | null };
 type SupplierAxis = { name?: string; values?: SupplierOption[]; options?: SupplierOption[] };
 
 const supplierAxes = (value: Json | null | undefined): SupplierAxis[] =>
@@ -574,13 +571,17 @@ export function ProductEditor<P extends ProductRow = ProductRow>({
   const [tagInput, setTagInput] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // (re)carrega o form quando abre / muda o produto
-  useEffect(() => {
-    if (open) {
+  // (re)carrega o form quando abre / muda o produto. A chave é o id, não o objeto:
+  // um refetch do mesmo produto não pode apagar o que está sendo editado.
+  const formKey = open ? (product?.id ?? "") : null;
+  const [loadedFormKey, setLoadedFormKey] = useState<string | null>(null);
+  if (formKey !== loadedFormKey) {
+    setLoadedFormKey(formKey);
+    if (formKey !== null) {
       setF(product ? fromProduct(product) : emptyForm());
       setTab("basic");
     }
-  }, [open, product?.id]);
+  }
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setF((prev) => ({ ...prev, [key]: value }));
