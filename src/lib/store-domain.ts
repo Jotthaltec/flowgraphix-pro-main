@@ -560,14 +560,11 @@ export const CUSTOMER_TYPE_LABEL: Record<CustomerType, string> = {
   pj: "Pessoa jurídica",
 };
 
-/* ---------------------------- Fonte de dados ---------------------------- */
+/* --------------------- Circulação de dados loja ↔ Flow --------------------- */
 
-/** Entidades cobertas pelo módulo que decide se os dados vêm da loja, do Flow Printi (CRM) ou dos dois. */
+/** Entidades que aparecem no histórico de sincronização (store.sync_log). */
 export const DATA_SOURCE_ENTITIES = ["produtos", "clientes", "orcamentos", "pedidos"] as const;
 export type DataSourceEntity = (typeof DATA_SOURCE_ENTITIES)[number];
-
-export const DATA_SOURCE_MODES = ["site", "crm", "ambos"] as const;
-export type DataSourceMode = (typeof DATA_SOURCE_MODES)[number];
 
 export const DATA_SOURCE_ENTITY_LABEL: Record<DataSourceEntity, string> = {
   produtos: "Produtos",
@@ -576,28 +573,36 @@ export const DATA_SOURCE_ENTITY_LABEL: Record<DataSourceEntity, string> = {
   pedidos: "Pedidos",
 };
 
-export const DATA_SOURCE_MODE_META: Record<
-  DataSourceMode,
-  { label: string; description: string; tone: Tone }
-> = {
-  site: {
-    label: "Só a loja",
+/**
+ * Como cada tipo de registro circula entre a loja e o Flow Printi. Os fluxos são
+ * fixos, definidos pelos gatilhos do banco (Printiflow/docs/separacao-site-crm.md).
+ * A antiga escolha "só a loja / só o Flow / os dois" (settings dados.origem)
+ * nunca foi lida por gatilho nenhum e saiu da interface.
+ */
+export const DATA_FLOWS: { entity: DataSourceEntity; flow: string; description: string }[] = [
+  {
+    entity: "produtos",
+    flow: "Flow Printi → loja",
     description:
-      "Só o que for cadastrado no painel da loja aparece aqui. O Flow Printi não influencia esta lista.",
-    tone: "neutral",
+      "O catálogo nasce no Flow Printi e é publicado na loja pela fila de sincronização. A loja também pode ter produtos próprios.",
   },
-  crm: {
-    label: "Só o Flow Printi",
-    description: "Os registros vêm do Flow Printi. A loja reproduz o que estiver cadastrado lá.",
-    tone: "info",
+  {
+    entity: "clientes",
+    flow: "Nos dois sentidos",
+    description: "Cliente cadastrado em um lado aparece no outro.",
   },
-  ambos: {
-    label: "Os dois lados",
+  {
+    entity: "orcamentos",
+    flow: "Um cadastro só",
+    description: "Loja e Flow Printi leem e gravam os mesmos orçamentos.",
+  },
+  {
+    entity: "pedidos",
+    flow: "Loja → Flow Printi",
     description:
-      "Loja e Flow Printi criam livremente. Cada registro tem um dono que o edita; o outro lado só visualiza, com a opção de assumir a posse.",
-    tone: "brand",
+      "O pedido vive na loja; o Flow Printi mostra uma cópia e altera situação, pagamento e envio pelas mesmas funções do banco.",
   },
-};
+];
 
 /* --------------------------- Rótulos utilitários --------------------------- */
 

@@ -35,36 +35,34 @@ export const Route = createFileRoute("/_app/configuracoes")({ component: ConfigP
 // Termos de contrato são uma anotação local (não há coluna no banco ao vivo).
 const CONTRACT_TERMS_KEY = "company_contract_terms";
 
-// Espelho em modo leitura do módulo "Fonte de dados" da loja (store.settings
-// -> public.data_mode). A edição fica sempre no painel da loja: aqui é só
-// para o time do CRM entender de onde vem cada tipo de registro.
-const DATA_SOURCE_ENTITIES = [
-  { key: "produtos", label: "Produtos" },
-  { key: "clientes", label: "Clientes" },
-  { key: "orcamentos", label: "Orçamentos" },
-  { key: "pedidos", label: "Pedidos" },
+// Como cada tipo de registro circula entre a loja e o Flow Printi. Os fluxos
+// são fixos, definidos pelos gatilhos do banco (docs/separacao-site-crm.md).
+// A antiga escolha "só a loja / só o Flow / os dois" (store.settings
+// dados.origem -> public.data_mode) nunca foi lida por gatilho nenhum e saiu.
+const SYNC_FLOWS = [
+  {
+    label: "Produtos",
+    flow: "Flow Printi → loja",
+    description:
+      "O catálogo nasce aqui e é publicado na loja pela fila de sincronização. A loja também pode ter produtos próprios.",
+  },
+  {
+    label: "Clientes",
+    flow: "Nos dois sentidos",
+    description: "Cliente cadastrado em um lado aparece no outro (gatilhos clientes ↔ customers).",
+  },
+  {
+    label: "Orçamentos",
+    flow: "Um cadastro só",
+    description: "Loja e Flow Printi leem e gravam a mesma tabela de orçamentos da loja.",
+  },
+  {
+    label: "Pedidos",
+    flow: "Loja → Flow Printi",
+    description:
+      "O pedido vive na loja; o Flow mostra uma cópia e altera situação, pagamento e envio pelas funções do banco.",
+  },
 ] as const;
-
-const DATA_SOURCE_MODE_META: Record<
-  string,
-  { label: string; description: string; variant: "muted" | "info" | "accent" }
-> = {
-  site: {
-    label: "Só a loja",
-    description: "Só o que for cadastrado no painel da loja aparece. Flow Printi não influencia.",
-    variant: "muted",
-  },
-  crm: {
-    label: "Só o Flow Printi",
-    description: "Os registros nascem aqui. A loja reproduz o que estiver cadastrado.",
-    variant: "accent",
-  },
-  ambos: {
-    label: "Os dois lados",
-    description: "Loja e Flow Printi criam livremente. Cada registro pertence a um lado.",
-    variant: "info",
-  },
-};
 
 const emptyCompanyForm = {
   // Dados cadastrais
@@ -175,20 +173,6 @@ function ConfigPage() {
       setFormData((prev) => ({ ...prev, name: profile.company_name as string }));
     }
   }, [company, profile]);
-
-  const { data: dataSourceModes, isLoading: dataSourceLoading } = useQuery({
-    queryKey: ["data-source-modes"],
-    queryFn: async () => {
-      const entries = await Promise.all(
-        DATA_SOURCE_ENTITIES.map(async ({ key }) => {
-          const { data, error } = await supabase.rpc("data_mode", { entidade: key });
-          if (error) throw error;
-          return [key, (data as string) || "site"] as const;
-        }),
-      );
-      return Object.fromEntries(entries) as Record<string, string>;
-    },
-  });
 
   const { data: team, isLoading: teamLoading } = useQuery({
     queryKey: ["team"],
@@ -688,36 +672,24 @@ function ConfigPage() {
                 <Share2 className="h-5 w-5" /> Fonte de dados
               </CardTitle>
               <CardDescription>
-                De onde vêm produtos, clientes, orçamentos e pedidos: só da loja, só daqui (Flow
-                Printi) ou dos dois lados. A edição fica sempre no painel da loja — aqui é só
-                leitura.
+                Como produtos, clientes, orçamentos e pedidos circulam entre a loja e o Flow Printi.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {dataSourceLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {DATA_SOURCE_ENTITIES.map(({ key, label }) => {
-                    const modo = dataSourceModes?.[key] ?? "site";
-                    const meta = DATA_SOURCE_MODE_META[modo] ?? DATA_SOURCE_MODE_META.site;
-                    return (
-                      <div key={key} className="space-y-1.5 rounded-lg border p-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-semibold">{label}</span>
-                          <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
-                        </div>
-                        <p className="text-xs text-muted-foreground">{meta.description}</p>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {SYNC_FLOWS.map(({ label, flow, description }) => (
+                  <div key={label} className="space-y-1.5 rounded-lg border p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold">{label}</span>
+                      <StatusBadge variant="info">{flow}</StatusBadge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{description}</p>
+                  </div>
+                ))}
+              </div>
               <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Lock className="h-3 w-3" /> Para alterar, acesse Painel da loja → Integrações →
-                Fonte de dados.
+                <Lock className="h-3 w-3" /> Os fluxos são fixos, definidos no banco. Não há o que
+                configurar aqui nem no painel da loja.
               </p>
             </CardContent>
           </Card>
