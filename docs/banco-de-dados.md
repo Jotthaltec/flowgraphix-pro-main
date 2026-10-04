@@ -102,6 +102,8 @@ CRM chamam a mesma função; nenhuma tela grava essas tabelas direto.
 | Cancelamento | `store.cancel_order(pedido, motivo)` | `already: true` | `order_status_history` |
 | Situação do orçamento | `store.change_quote_status(orçamento, situação, obs)` | `changed: false` | `quote_history` |
 | Orçamento → pedido | `store.convert_quote_to_order(orçamento)` | `reused: true` | `quote_history` |
+| Cobrança no provedor | `store.register_gateway_charge(pedido, provedor, id, link)` | reaproveita a cobrança pendente | — |
+| Pagamento pelo webhook | `store.apply_gateway_payment(provedor, pedido, pagamento, situação, valor, moeda)` (só `service_role`) | `already: true` | `order_status_history` + `activity_logs` + `integration_events` |
 
 Regras (aprovadas em 03/10/2026):
 
@@ -109,6 +111,9 @@ Regras (aprovadas em 03/10/2026):
   aguardando pagamento ou pagamento em análise; pedido adiante mantém a
   situação; pedido cancelado recusa. O lançamento financeiro vem do gatilho
   `store.post_finance_entry`, na mesma transação.
+- **Pagamento pelo provedor:** só `approved` com valor igual ao total confirma;
+  divergência ou pedido cancelado viram falha para revisão; estorno de pedido
+  pago só marca a cobrança e pede revisão (ver `Nexus-Printi/docs/integracoes.md`).
 - **Envio:** o código é sempre gravado (vazio limpa); transportadora e URL
   ausentes mantêm o que já existe, vazias limpam.
 - **Orçamento:** matriz em `store.quote_transition_allowed`, imposta também por
