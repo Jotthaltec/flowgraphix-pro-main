@@ -11416,6 +11416,10 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string }
         Returns: Json
       }
+      change_quote_status: {
+        Args: { p_note?: string; p_quote_id: string; p_status: string }
+        Returns: Json
+      }
       claim_conversion_events: {
         Args: { p_limit?: number }
         Returns: {
@@ -11441,6 +11445,10 @@ export type Database = {
           p_mode: string
         }
         Returns: string
+      }
+      confirm_order_payment: {
+        Args: { p_note?: string; p_order_id: string }
+        Returns: Json
       }
       conversion_session_for: {
         Args: { p_order_id: string; p_quote_id: string }
@@ -11622,6 +11630,10 @@ export type Database = {
         Args: { p_crm_product_id: string; p_origin: string }
         Returns: Json
       }
+      quote_transition_allowed: {
+        Args: { p_from: string; p_to: string }
+        Returns: boolean
+      }
       record_marketing_consent: {
         Args: {
           p_ads_consent: boolean
@@ -11679,6 +11691,15 @@ export type Database = {
           p_mode: string
           p_pixel_id: string
           p_test_event_code?: string
+        }
+        Returns: Json
+      }
+      set_order_shipment: {
+        Args: {
+          p_carrier?: string
+          p_order_id: string
+          p_tracking_code: string
+          p_tracking_url?: string
         }
         Returns: Json
       }

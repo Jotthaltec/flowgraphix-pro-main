@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { rpcErrorMessage } from "@/lib/rpc-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,8 +22,10 @@ import { ORDER_STATUSES, ORDER_STATUS_META } from "@/lib/store-domain";
  * caminhos do banco:
  * - situação: store.update_order_status (observação vai para o histórico;
  *   "Aprovado para produção" cria as ordens de produção pelo gatilho);
- * - pagamento: store.crm_set_order_payment (financeiro e comissões pelos gatilhos);
- * - rastreio: store.orders.tracking_code + store.shipments;
+ * - pagamento: store.confirm_order_payment (pedido, cobrança, financeiro e
+ *   histórico numa transação; repetir não duplica);
+ * - rastreio: store.set_order_shipment (pedido e envio numa transação;
+ *   transportadora em branco mantém a gravada);
  * - cancelamento: store.cancel_order (motivo, cobrança, crédito e estoque).
  */
 export function OrderActions({
@@ -64,56 +67,41 @@ export function OrderActions({
       setNote("");
       refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) =>
+      toast.error(rpcErrorMessage(e, "Não foi possível atualizar a situação.")),
   });
 
   const paymentMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.schema("store").rpc("crm_set_order_payment", {
+      const { data, error } = await supabase.schema("store").rpc("confirm_order_payment", {
         p_order_id: order.id,
-        p_crm_status: "pago",
       });
       if (error) throw error;
+      return data as { already?: boolean } | null;
     },
-    onSuccess: () => {
-      toast.success("Pagamento confirmado.");
+    onSuccess: (result) => {
+      toast.success(result?.already ? "Este pedido já estava pago." : "Pagamento confirmado.");
       refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) =>
+      toast.error(rpcErrorMessage(e, "Não foi possível confirmar o pagamento.")),
   });
 
   const shipmentMutation = useMutation({
     mutationFn: async () => {
-      const store = supabase.schema("store");
-      const code = tracking.trim() || null;
-      const { error } = await store
-        .from("orders")
-        .update({ tracking_code: code })
-        .eq("id", order.id);
+      const { error } = await supabase.schema("store").rpc("set_order_shipment", {
+        p_order_id: order.id,
+        p_tracking_code: tracking.trim(),
+        // Em branco mantém a transportadora já gravada (pela loja, por exemplo).
+        p_carrier: carrier.trim() || undefined,
+      });
       if (error) throw error;
-      const payload = {
-        order_id: order.id,
-        method: order.shipping_method ?? "retirada",
-        carrier: carrier.trim() || null,
-        tracking_code: code,
-        cost: order.shipping_cost,
-      };
-      const { data: existing } = await store
-        .from("shipments")
-        .select("id")
-        .eq("order_id", order.id)
-        .limit(1)
-        .maybeSingle();
-      const { error: shipError } = existing
-        ? await store.from("shipments").update(payload).eq("id", existing.id)
-        : await store.from("shipments").insert(payload);
-      if (shipError) throw shipError;
     },
     onSuccess: () => {
       toast.success("Envio atualizado.");
       refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(rpcErrorMessage(e, "Não foi possível salvar o envio.")),
   });
 
   const cancelMutation = useMutation({
@@ -136,7 +124,7 @@ export function OrderActions({
       setConfirmCancel(false);
       refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(rpcErrorMessage(e, "Não foi possível cancelar o pedido.")),
   });
 
   const cancelled = order.status === "cancelado";

@@ -47,6 +47,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { rpcErrorMessage } from "@/lib/rpc-error";
 import { QUOTE_FILTERS, quoteStatusMeta, toneVariant } from "@/lib/store-domain-ui";
 import {
   DropdownMenu,
@@ -395,11 +396,11 @@ function OrcamentosPage() {
         };
       }
 
-      const { error } = await supabase
-        .schema("store")
-        .from("quotes")
-        .update({ status })
-        .eq("id", id);
+      // Matriz de transições, permissão e histórico no banco (migração 20261003020000).
+      const { error } = await supabase.schema("store").rpc("change_quote_status", {
+        p_quote_id: id,
+        p_status: status,
+      });
       if (error) throw error;
       return { converted: false as const, status };
     },
@@ -417,7 +418,7 @@ function OrcamentosPage() {
         toast.success(`Orçamento marcado como ${quoteStatusMeta(variables.status).label}.`);
       }
     },
-    onError: (err) => toast.error("Erro ao alterar: " + err.message),
+    onError: (err) => toast.error(rpcErrorMessage(err, "Não foi possível alterar a situação.")),
   });
 
   function resetForm() {
