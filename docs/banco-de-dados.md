@@ -86,6 +86,46 @@ O site e o CRM apontam para ela com `.env.development.local` (só vale em
 `next dev` / `vite dev`). Roteiro e login local: `scripts/homolog-local.sh` e
 `scripts/homolog-e2e/`.
 
+## Operações canônicas (site e CRM)
+
+Jornadas que mexem em mais de uma tabela passam por uma função do banco: uma
+transação, linha travada com `FOR UPDATE` (chamadas concorrentes esperam a vez),
+permissão checada no banco, histórico gravado e repetição sem efeito. Site e
+CRM chamam a mesma função; nenhuma tela grava essas tabelas direto.
+
+| Jornada | Função | Repetição | Histórico |
+|---|---|---|---|
+| Confirmar pagamento | `store.confirm_order_payment(pedido, obs)` | `already: true`, nada muda | `order_status_history` + `activity_logs` |
+| Pagamento no Financeiro do CRM | `store.crm_set_order_payment` → chama a de cima para "pago" | idem | idem |
+| Envio e rastreio | `store.set_order_shipment(pedido, código, transportadora, url)` | `changed: false` | `activity_logs` |
+| Situação do pedido | `store.update_order_status(pedido, situação, obs)` | — | `order_status_history` |
+| Cancelamento | `store.cancel_order(pedido, motivo)` | `already: true` | `order_status_history` |
+| Situação do orçamento | `store.change_quote_status(orçamento, situação, obs)` | `changed: false` | `quote_history` |
+| Orçamento → pedido | `store.convert_quote_to_order(orçamento)` | `reused: true` | `quote_history` |
+
+Regras (aprovadas em 03/10/2026):
+
+- **Pagamento:** a situação só avança para "pago" a partir de pedido recebido,
+  aguardando pagamento ou pagamento em análise; pedido adiante mantém a
+  situação; pedido cancelado recusa. O lançamento financeiro vem do gatilho
+  `store.post_finance_entry`, na mesma transação.
+- **Envio:** o código é sempre gravado (vazio limpa); transportadora e URL
+  ausentes mantêm o que já existe, vazias limpam.
+- **Orçamento:** matriz em `store.quote_transition_allowed`, imposta também por
+  gatilho (vale para UPDATE direto). `convertido` só pela conversão em pedido e
+  é final. O cliente só responde (aprovar, recusar, negociar) proposta enviada e
+  dentro da validade; o resto é da equipe e de quem montou o orçamento.
+
+Erros têm código e mensagem curta para o usuário: `42501` sem permissão,
+`P0002` não encontrado, `22023` operação inválida. As telas mostram só esses
+(`rpcErrorMessage`, em `src/lib/rpc-error.ts` nos dois projetos); o resto vira
+mensagem genérica.
+
+Testes: `supabase/tests/27_operacoes_transacionais.sql` (sucesso, repetição,
+falha forçada com rollback, permissão, transições válidas e inválidas) e
+`bash supabase/tests/concorrencia_pagamento.sh` (duas sessões reais confirmando
+o mesmo pagamento; roda no container do replay).
+
 ## Procedimento de migração
 
 1. **Backup lógico** da produção antes de qualquer migração, guardado fora do
