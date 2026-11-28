@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Mail, MessageCircle } from "lucide-react";
+import { AlertTriangle, Loader2, Mail, MessageCircle } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,12 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { formatCivilDate } from "@/lib/date";
 import { quoteStatusMeta, toneVariant } from "@/lib/store-domain-ui";
+import {
+  CONTACT_SOURCE_LABEL,
+  resolveQuoteContacts,
+  whatsappNumber,
+  type ContactSource,
+} from "@/lib/quote-contact";
 
 const brl = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
@@ -55,9 +62,13 @@ export function QuoteDetailDialog({ quoteId, onClose }: { quoteId: string; onClo
     },
   });
 
-  const name = q?.customer?.name ?? q?.contact_name ?? null;
-  const email = q?.customer?.email ?? q?.contact_email ?? null;
-  const phone = (q?.customer?.phone ?? q?.contact_phone ?? "").replace(/\D/g, "");
+  const [chosen, setChosen] = useState<ContactSource | null>(null);
+  const { options: contacts, diverges } = resolveQuoteContacts(q ?? {});
+  // Padrão: contato digitado na solicitação; o cadastro só por escolha explícita.
+  const contact = contacts.find((c) => c.source === chosen) ?? contacts[0] ?? null;
+  const name = contact?.name ?? q?.contact_name ?? q?.customer?.name ?? null;
+  const email = contact?.email ?? null;
+  const wa = whatsappNumber(contact?.phone);
   const items = [...(q?.items ?? [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
   return (
@@ -91,9 +102,54 @@ export function QuoteDetailDialog({ quoteId, onClose }: { quoteId: string; onClo
 
             <section className="space-y-1">
               <h3 className="font-semibold">Contato</h3>
-              <p>{name ?? "Sem nome informado"}</p>
-              {email ? <p className="text-muted-foreground">{email}</p> : null}
-              {phone ? <p className="text-muted-foreground">{phone}</p> : null}
+              {diverges ? (
+                <div className="space-y-2">
+                  <p className="flex items-start gap-1.5 rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />O contato informado
+                    nesta solicitação é diferente do cadastro do cliente. Escolha para quem
+                    responder.
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-label="Destinatário"
+                    className="grid gap-2 sm:grid-cols-2"
+                  >
+                    {contacts.map((c) => {
+                      const selected = c.source === contact?.source;
+                      return (
+                        <button
+                          key={c.source}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => setChosen(c.source)}
+                          className={`rounded-md border p-2 text-left transition-colors ${
+                            selected ? "border-primary bg-primary/5" : "hover:border-primary/50"
+                          }`}
+                        >
+                          <span className="block text-xs font-semibold">
+                            {CONTACT_SOURCE_LABEL[c.source]}
+                            {c.source === "solicitacao" ? " (padrão)" : ""}
+                          </span>
+                          {c.name ? <span className="block">{c.name}</span> : null}
+                          {c.email ? (
+                            <span className="block text-muted-foreground">{c.email}</span>
+                          ) : null}
+                          {c.phone ? (
+                            <span className="block text-muted-foreground">{c.phone}</span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p>{name ?? "Sem nome informado"}</p>
+                  {email ? <p className="text-muted-foreground">{email}</p> : null}
+                  {contact?.phone ? <p className="text-muted-foreground">{contact.phone}</p> : null}
+                </>
+              )}
               <div className="flex flex-wrap gap-2 pt-1">
                 {email ? (
                   <Button asChild size="sm" variant="outline">
@@ -104,10 +160,10 @@ export function QuoteDetailDialog({ quoteId, onClose }: { quoteId: string; onClo
                     </a>
                   </Button>
                 ) : null}
-                {phone ? (
+                {wa ? (
                   <Button asChild size="sm" variant="outline">
                     <a
-                      href={`https://wa.me/${phone.length <= 11 ? `55${phone}` : phone}?text=${encodeURIComponent(
+                      href={`https://wa.me/${wa}?text=${encodeURIComponent(
                         `Olá${name ? `, ${name.split(" ")[0]}` : ""}! Aqui é da Nexus Printi, sobre o orçamento ${q.number}.`,
                       )}`}
                       target="_blank"

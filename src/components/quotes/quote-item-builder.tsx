@@ -18,6 +18,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { SupplierCombinationWrapper } from "./supplier-combination-wrapper";
 import { useAuth } from "@/hooks/use-auth";
 import { Textarea } from "@/components/ui/textarea";
+import { catalogEmptyMessage, matchesCatalogSearch } from "@/lib/catalog-search";
 import type { QuoteItemCalculation } from "@/types/combinationTypes";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -235,7 +236,11 @@ export function QuoteItemBuilder({
   const [productFilterOrigin, setProductFilterOrigin] = useState("all");
 
   // Catálogo de produtos
-  const { data: catalogProducts } = useQuery({
+  const {
+    data: catalogProducts,
+    isLoading: catalogLoading,
+    error: catalogError,
+  } = useQuery({
     queryKey: ["products_catalog_quote"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -284,12 +289,7 @@ export function QuoteItemBuilder({
   const filteredProducts = useMemo(() => {
     return (
       catalogProducts?.filter((p) => {
-        const search = productSearch.toLowerCase();
-        const matchesSearch =
-          !search ||
-          p.name.toLowerCase().includes(search) ||
-          (p.commercial_name && p.commercial_name.toLowerCase().includes(search)) ||
-          (p.internal_sku && p.internal_sku.toLowerCase().includes(search));
+        const matchesSearch = matchesCatalogSearch(p, productSearch);
         let matchesOrigin = true;
         if (productFilterOrigin === "manual")
           matchesOrigin = (p.origin === "manual" || !p.origin) && !p.imported_from_supplier;
@@ -1086,8 +1086,16 @@ export function QuoteItemBuilder({
           {/* Lista de produtos */}
           <div className="max-h-52 overflow-y-auto border rounded-md divide-y">
             {filteredProducts.length === 0 ? (
-              <div className="p-4 text-center text-sm text-muted-foreground">
-                Nenhum produto encontrado.
+              <div
+                className={`p-4 text-center text-sm ${catalogError ? "text-destructive" : "text-muted-foreground"}`}
+                role={catalogError ? "alert" : undefined}
+              >
+                {catalogEmptyMessage({
+                  isLoading: catalogLoading,
+                  error: catalogError,
+                  total: catalogProducts?.length ?? 0,
+                  term: productSearch,
+                })}
               </div>
             ) : (
               filteredProducts.map((p) => {

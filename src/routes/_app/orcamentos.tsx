@@ -48,6 +48,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { rpcErrorMessage } from "@/lib/rpc-error";
+import { catalogEmptyMessage, matchesCatalogSearch } from "@/lib/catalog-search";
 import { QUOTE_FILTERS, quoteStatusMeta, toneVariant } from "@/lib/store-domain-ui";
 import {
   DropdownMenu,
@@ -173,7 +174,11 @@ function OrcamentosPage() {
   });
 
   // Busca catálogo de produtos (tabela unificada)
-  const { data: catalogProducts } = useQuery({
+  const {
+    data: catalogProducts,
+    isLoading: catalogLoading,
+    error: catalogError,
+  } = useQuery({
     queryKey: ["products_catalog"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -269,13 +274,7 @@ function OrcamentosPage() {
   const filteredCatalogProducts = useMemo(() => {
     return (
       catalogProducts?.filter((p) => {
-        const matchesSearch =
-          productSearch === "" ||
-          p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-          (p.commercial_name &&
-            p.commercial_name.toLowerCase().includes(productSearch.toLowerCase())) ||
-          (p.internal_sku && p.internal_sku.toLowerCase().includes(productSearch.toLowerCase())) ||
-          (p.supplier_sku && p.supplier_sku.toLowerCase().includes(productSearch.toLowerCase()));
+        const matchesSearch = matchesCatalogSearch(p, productSearch);
 
         let matchesOrigin = true;
         if (productFilterOrigin === "manual")
@@ -752,8 +751,16 @@ function OrcamentosPage() {
                       </div>
 
                       {filteredCatalogProducts.length === 0 ? (
-                        <div className="p-4 text-center text-sm text-muted-foreground">
-                          Nenhum produto encontrado no catálogo.
+                        <div
+                          className={`p-4 text-center text-sm ${catalogError ? "text-destructive" : "text-muted-foreground"}`}
+                          role={catalogError ? "alert" : undefined}
+                        >
+                          {catalogEmptyMessage({
+                            isLoading: catalogLoading,
+                            error: catalogError,
+                            total: catalogProducts?.length ?? 0,
+                            term: productSearch,
+                          })}
                         </div>
                       ) : (
                         filteredCatalogProducts.map((p) => {
