@@ -287,6 +287,14 @@ begin
   -- Equipe expira e reenvia
   perform pg_temp.act_as(v_admin);
   perform store.change_quote_status(v_old, 'expirado', null);
+  -- Reenviar com a validade vencida é recusado (20261127020000): o cliente
+  -- receberia uma proposta a que não pode responder.
+  begin
+    perform store.change_quote_status(v_old, 'enviado', 'Sem nova validade');
+    assert false, 'reenvio com validade vencida';
+  exception when invalid_parameter_value then null;
+  end;
+  update store.quotes set valid_until = current_date + 15 where id = v_old;
   perform store.change_quote_status(v_old, 'enviado', 'Nova validade');
   assert (select status = 'enviado' from store.quotes where id = v_old), 'expirado → enviado';
 
