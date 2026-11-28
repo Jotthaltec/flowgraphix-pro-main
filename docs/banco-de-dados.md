@@ -60,15 +60,16 @@ O modo somente leitura funciona assim:
 - O deploy de produção do site só aceita o banco de produção.
 - A build de produção do CRM só aceita a URL de produção (`productionBuildProblem`).
 
-### Ação manual pendente na Vercel
+### Chave administrativa fora do Preview (feito em 28/11/2026)
 
 Até 03/10/2026, os projetos `nexus-printi` e `printiflow` tinham
-`SUPABASE_SERVICE_ROLE_KEY` no ambiente **Preview**. Com as travas acima, o
-próximo preview falha até a variável ser removida:
+`SUPABASE_SERVICE_ROLE_KEY` no ambiente **Preview**. Em 28/11/2026 o valor das
+entradas só-Preview foi esvaziado pela API da Vercel (as travas acima usam
+`?.trim()`, então valor vazio conta como ausente); as entradas de Production
+não foram tocadas. As entradas vazias ficaram com um comentário e podem ser
+excluídas no painel (Settings → Environment Variables).
 
-1. Vercel → projeto → Settings → Environment Variables.
-2. Em `SUPABASE_SERVICE_ROLE_KEY`, remova o alvo **Preview** (mantenha **Production**).
-3. Repita nos dois projetos.
+Se voltar a aparecer, a build de preview falha com "Build recusada".
 
 ## Homologação local
 
