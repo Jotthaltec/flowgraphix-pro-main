@@ -120,13 +120,26 @@ Regras (aprovadas em 03/10/2026):
   gatilho (vale para UPDATE direto). `convertido` só pela conversão em pedido e
   é final. O cliente só responde (aprovar, recusar, negociar) proposta enviada e
   dentro da validade; o resto é da equipe e de quem montou o orçamento.
+- **Proposta válida** (`store.guard_quote_approval`, 20261127020000): para virar
+  `enviado`, `aprovado` ou `convertido`, o orçamento precisa de total maior que
+  zero, ao menos um item, nenhum item com quantidade ≤ 0 ou valor negativo e
+  validade não vencida (data civil de São Paulo). Demonstrações são isentas.
+  Aprovado inválido de antes da regra (ex.: ORC-26-01004) volta para
+  `em_negociacao` e é revisto um a um; a loja mostra "Reabrir para ajuste". A
+  tela espelha a regra em `Nexus-Printi/src/lib/quote-rules.ts`.
+- **Status do produto no Flow × loja:** a publicação grava
+  `store.products.active = (status = 'Ativo')`. Produto publicado precisa estar
+  `Ativo` no Flow, senão a próxima republicação (inclusive pela fila) o tira do
+  ar. A migração 20261127010000 alinhou 68 itens que estavam ativos na loja e em
+  `Rascunho` no Flow, sem republicar e sem renovar `updated_at`.
 
 Erros têm código e mensagem curta para o usuário: `42501` sem permissão,
 `P0002` não encontrado, `22023` operação inválida. As telas mostram só esses
 (`rpcErrorMessage`, em `src/lib/rpc-error.ts` nos dois projetos); o resto vira
 mensagem genérica.
 
-Testes: `supabase/tests/27_operacoes_transacionais.sql` (sucesso, repetição,
+Testes: `supabase/tests/31_proposta_valida_para_envio.sql` (envio, aprovação,
+reabertura e demonstração), `supabase/tests/27_operacoes_transacionais.sql` (sucesso, repetição,
 falha forçada com rollback, permissão, transições válidas e inválidas) e
 `bash supabase/tests/concorrencia_pagamento.sh` (duas sessões reais confirmando
 o mesmo pagamento; roda no container do replay).
