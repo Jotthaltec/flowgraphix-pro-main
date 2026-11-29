@@ -72,7 +72,11 @@ begin
   assert (store.get_public_quote('qa-ciclo-1')->>'can_respond')::boolean, '5: reenviada responde';
 
   -- 6. Aceite pelo link; depois do aceite o link continua abrindo (sem resposta).
+  -- Sem emissor, o aceite não vira pedido sozinho (20261129020000): a equipe
+  -- converte depois, que é o caso do passo 7.
+  update store.quotes set created_by = null where id = q;
   assert (store.respond_public_quote('qa-ciclo-1', 'aprovado')->>'ok')::boolean, '6: aceite';
+  update store.quotes set created_by = '00000000-0000-4000-8000-0000000003a1' where id = q;
   r := store.get_public_quote('qa-ciclo-1');
   assert r->>'status' = 'aprovado' and not (r->>'can_respond')::boolean and r->>'responded_at' is not null,
     '6: aprovada abre em leitura';

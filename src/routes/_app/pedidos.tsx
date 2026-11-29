@@ -389,10 +389,8 @@ function PedidosPage() {
         description="Acompanhe todos os pedidos e gerencie a fila de produção e financeiro"
         action="Novo pedido manual"
         onAction={() => {
-          if (!cashSession) {
-            toast.error("Abra o caixa antes de registrar uma venda recebida.");
-            return;
-          }
+          // Caixa aberto é opcional (decisão de 28/11/2026): com caixa, a venda
+          // recebida entra nele; sem caixa, fica registrada no pedido e no financeiro.
           resetForm();
           setIsModalOpen(true);
         }}
@@ -442,7 +440,8 @@ function PedidosPage() {
                 <LockKeyhole className="h-4 w-4" /> Caixa fechado
               </p>
               <p className="text-sm text-muted-foreground">
-                Abra uma sessão para registrar e conciliar vendas de balcão.
+                Vendas de balcão podem ser registradas sem caixa. Abra uma sessão para conciliar o
+                dinheiro da gaveta.
               </p>
             </div>
             <div className="grid gap-1">

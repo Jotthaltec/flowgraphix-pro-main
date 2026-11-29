@@ -34,6 +34,10 @@ insert into store.profiles (id, role, full_name, email, active) values
   ('00000000-0000-4000-8000-0000000029a4', 'cliente', 'QA outro', 'qa.j.outro@homolog.local', true),
   ('00000000-0000-4000-8000-0000000029a5', 'vendedor', 'QA vendedor', 'qa.j.vendedor@homolog.local', true)
 on conflict (id) do update set role = excluded.role, active = true;
+-- Alçada de desconto (20261129020000): o desconto de 5% da jornada cabe no limite.
+insert into store.seller_profiles (profile_id, discount_limit_pct)
+values ('00000000-0000-4000-8000-0000000029a5', 10)
+on conflict (profile_id) do update set discount_limit_pct = 10;
 
 insert into store.products (id, name, sku, slug, active, min_quantity, max_quantity, base_price)
 values ('00000000-0000-4000-8000-0000000029b1', 'QA Cartão', 'QA-J-CARTAO', 'qa-j-cartao', true, 100, 5000, 1);

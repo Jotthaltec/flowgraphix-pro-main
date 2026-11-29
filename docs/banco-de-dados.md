@@ -138,6 +138,23 @@ Regras (aprovadas em 03/10/2026):
   aceite congela a proposta: aprovado pode virar pedido depois do vencimento, e
   o pedido usa os valores gravados nos itens do orçamento, nunca o catálogo
   atual. Teste: `supabase/tests/32_ciclo_da_proposta.sql`.
+- **Regras comerciais** (20261129020000, decididas em 28/11/2026):
+  - *Aceite gera o pedido*: `respond_public_quote` converte na hora, em nome de
+    quem emitiu a proposta (`created_by`, senão `seller_id`); o pedido nasce
+    `aguardando_pagamento`. Sem emissor ativo ou com falha, o aceite fica
+    registrado (`conversao_pendente` no histórico) e a equipe converte.
+  - *Alçada de desconto*: desconto (% do subtotal) acima de
+    `seller_profiles.discount_limit_pct` de quem criou a proposta só é
+    enviado depois de `store.approve_quote_discount` (admin). Pedido de
+    aprovação: `store.request_quote_discount_approval` (avisa os admins).
+    Admin não tem limite; revendedor não passa por alçada; sem limite
+    cadastrado = 0. Aumentar o desconto depois da aprovação pede nova aprovação.
+  - *Balcão*: caixa aberto é opcional; com caixa do operador, a venda recebida
+    entra nele.
+  - *Saída do pedido*: `enviado`, `entregue` e `concluido` exigem pagamento
+    confirmado (`tr_guard_order_release`); `faturado` (venda a prazo aprovada
+    para revenda) é a exceção.
+  Teste: `supabase/tests/33_regras_comerciais.sql`.
 - **Status do produto no Flow × loja:** a publicação grava
   `store.products.active = (status = 'Ativo')`. Produto publicado precisa estar
   `Ativo` no Flow, senão a próxima republicação (inclusive pela fila) o tira do
