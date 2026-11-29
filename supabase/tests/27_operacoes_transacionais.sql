@@ -201,7 +201,7 @@ declare
   v_res jsonb;
 begin
   insert into store.quotes (profile_id, created_by, reseller_id, status, total, valid_until, contact_name)
-  values (v_cliente, v_revenda, v_revenda, 'rascunho', 100, current_date + 10, 'QA cliente')
+  values (v_cliente, v_revenda, v_revenda, 'rascunho', 100, store.today_sp() + 10, 'QA cliente')
   returning id into v_quote;
   insert into store.quote_items (quote_id, description, quantity, unit_price, total_price)
   values (v_quote, 'Cartão de visita', 100, 1, 100);
@@ -274,7 +274,7 @@ begin
 
   -- Proposta vencida: cliente não responde
   insert into store.quotes (profile_id, created_by, status, total, valid_until)
-  values (v_cliente, v_admin, 'enviado', 50, current_date - 1) returning id into v_old;
+  values (v_cliente, v_admin, 'enviado', 50, store.today_sp() - 1) returning id into v_old;
   insert into store.quote_items (quote_id, description, quantity, unit_price, total_price)
   values (v_old, 'Panfleto', 1000, 0.05, 50);
   perform pg_temp.act_as(v_cliente);
@@ -294,7 +294,7 @@ begin
     assert false, 'reenvio com validade vencida';
   exception when invalid_parameter_value then null;
   end;
-  update store.quotes set valid_until = current_date + 15 where id = v_old;
+  update store.quotes set valid_until = store.today_sp() + 15 where id = v_old;
   perform store.change_quote_status(v_old, 'enviado', 'Nova validade');
   assert (select status = 'enviado' from store.quotes where id = v_old), 'expirado → enviado';
 

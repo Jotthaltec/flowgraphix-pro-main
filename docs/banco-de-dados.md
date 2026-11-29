@@ -128,6 +128,16 @@ Regras (aprovadas em 03/10/2026):
   Aprovado inválido de antes da regra (ex.: ORC-26-01004) volta para
   `em_negociacao` e é revisto um a um; a loja mostra "Reabrir para ajuste". A
   tela espelha a regra em `Nexus-Printi/src/lib/quote-rules.ts`.
+- **Ciclo da proposta** (20261129010000): toda comparação de validade usa a
+  data civil de São Paulo (`store.today_sp()`); a proposta vale até o fim do
+  último dia. O link público (`store.get_public_quote`) abre qualquer proposta
+  que não seja rascunho: vencida, respondida ou convertida aparece em modo
+  leitura, e o RPC devolve `can_respond`. Proposta aguardando resposta e
+  vencida vira `expirado` (com histórico, uma vez) ao ser aberta e pelo
+  agendamento diário `store-expire-overdue-quotes` (03:05 de Brasília). O
+  aceite congela a proposta: aprovado pode virar pedido depois do vencimento, e
+  o pedido usa os valores gravados nos itens do orçamento, nunca o catálogo
+  atual. Teste: `supabase/tests/32_ciclo_da_proposta.sql`.
 - **Status do produto no Flow × loja:** a publicação grava
   `store.products.active = (status = 'Ativo')`. Produto publicado precisa estar
   `Ativo` no Flow, senão a próxima republicação (inclusive pela fila) o tira do
