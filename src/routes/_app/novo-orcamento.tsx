@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/use-auth";
+import { canSeeCosts } from "@/lib/permissions";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +35,8 @@ const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 function NovoOrcamentoPage() {
   const { productId } = Route.useSearch();
   const { profile } = useAuth();
+  // Custo, lucro e margem só para admin e financeiro (src/lib/permissions.ts).
+  const showCosts = canSeeCosts(profile?.role);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -153,7 +156,11 @@ function NovoOrcamentoPage() {
     <>
       <PageHeader
         title="Novo Orçamento Completo"
-        description="Configure o cliente, defina os itens e veja os custos numa única tela detalhada."
+        description={
+          showCosts
+            ? "Configure o cliente, defina os itens e veja os custos numa única tela detalhada."
+            : "Configure o cliente e defina os itens numa única tela."
+        }
       />
 
       <div className="max-w-5xl mx-auto space-y-6 pb-20">
@@ -333,32 +340,36 @@ function NovoOrcamentoPage() {
                     <p className="text-xs text-muted-foreground uppercase font-medium">Subtotal</p>
                     <p className="font-semibold text-lg">{fmt.format(subtotalPrice)}</p>
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase font-medium">
-                      Custo Produção
-                    </p>
-                    <p className="font-semibold text-lg">{fmt.format(subtotalCost)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase font-medium">
-                      Lucro Estimado
-                    </p>
-                    <p
-                      className={`font-bold text-lg ${totalProfit >= 0 ? "text-emerald-600" : "text-red-500"}`}
-                    >
-                      {fmt.format(totalProfit)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase font-medium">
-                      Margem Global
-                    </p>
-                    <p
-                      className={`font-black text-2xl ${globalMargin >= 30 ? "text-emerald-600" : globalMargin >= 15 ? "text-amber-600" : "text-red-500"}`}
-                    >
-                      {globalMargin.toFixed(1)}%
-                    </p>
-                  </div>
+                  {showCosts && (
+                    <>
+                      <div>
+                        <p className="text-xs text-muted-foreground uppercase font-medium">
+                          Custo Produção
+                        </p>
+                        <p className="font-semibold text-lg">{fmt.format(subtotalCost)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground uppercase font-medium">
+                          Lucro Estimado
+                        </p>
+                        <p
+                          className={`font-bold text-lg ${totalProfit >= 0 ? "text-emerald-600" : "text-red-500"}`}
+                        >
+                          {fmt.format(totalProfit)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground uppercase font-medium">
+                          Margem Global
+                        </p>
+                        <p
+                          className={`font-black text-2xl ${globalMargin >= 30 ? "text-emerald-600" : globalMargin >= 15 ? "text-amber-600" : "text-red-500"}`}
+                        >
+                          {globalMargin.toFixed(1)}%
+                        </p>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <div className="pt-4 border-t border-primary/10 text-center">

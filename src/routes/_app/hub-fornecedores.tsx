@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { CostRoute } from "@/components/cost-gate";
 import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,11 @@ import { RascunhosMarketplace } from "@/components/hub/rascunhos-marketplace";
 import { ConfiguracoesHub } from "@/components/hub/configuracoes-hub";
 
 export const Route = createFileRoute("/_app/hub-fornecedores")({
-  component: HubFornecedoresPage,
+  component: () => (
+    <CostRoute>
+      <HubFornecedoresPage />
+    </CostRoute>
+  ),
 });
 
 function HubFornecedoresPage() {

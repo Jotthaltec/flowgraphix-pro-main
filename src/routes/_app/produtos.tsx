@@ -37,6 +37,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/use-auth";
+import { canSeeCosts } from "@/lib/permissions";
 import { useEffect, useState, useMemo } from "react";
 import {
   Select,
@@ -139,6 +140,8 @@ function getOriginBadge(
 
 function ProdutosPage() {
   const { profile } = useAuth();
+  // Custo e margem só para admin e financeiro (src/lib/permissions.ts).
+  const showCosts = canSeeCosts(profile?.role);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
@@ -811,9 +814,9 @@ function ProdutosPage() {
               <TableHead className="hidden lg:table-cell">SKU</TableHead>
               <TableHead>Categoria</TableHead>
               <TableHead className="hidden md:table-cell">Unidade</TableHead>
-              <TableHead>Custo</TableHead>
+              {showCosts && <TableHead>Custo</TableHead>}
               <TableHead>Preço Venda</TableHead>
-              <TableHead className="hidden lg:table-cell">Margem</TableHead>
+              {showCosts && <TableHead className="hidden lg:table-cell">Margem</TableHead>}
               <TableHead>Status</TableHead>
               <TableHead className="w-12"></TableHead>
             </TableRow>
@@ -821,20 +824,29 @@ function ProdutosPage() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={11} className="text-center py-6 text-muted-foreground">
+                <TableCell
+                  colSpan={showCosts ? 11 : 9}
+                  className="text-center py-6 text-muted-foreground"
+                >
                   <Loader2 className="h-6 w-6 animate-spin mx-auto" />
                 </TableCell>
               </TableRow>
             ) : isError ? (
               <TableRow>
-                <TableCell colSpan={11} className="text-center py-6 text-destructive font-semibold">
+                <TableCell
+                  colSpan={showCosts ? 11 : 9}
+                  className="text-center py-6 text-destructive font-semibold"
+                >
                   Erro ao carregar produtos:{" "}
                   {error instanceof Error ? error.message : String(error)}
                 </TableCell>
               </TableRow>
             ) : filteredData?.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={11} className="text-center py-6 text-muted-foreground">
+                <TableCell
+                  colSpan={showCosts ? 11 : 9}
+                  className="text-center py-6 text-muted-foreground"
+                >
                   Nenhum produto encontrado.
                 </TableCell>
               </TableRow>
@@ -944,19 +956,21 @@ function ProdutosPage() {
                         {p.unit_measure || "—"}
                       </TableCell>
                       {/* Custo */}
-                      <TableCell className="text-sm">{formattedCost}</TableCell>
+                      {showCosts && <TableCell className="text-sm">{formattedCost}</TableCell>}
                       {/* Preço venda */}
                       <TableCell className="font-bold text-foreground text-sm">
                         {formattedSale}
                       </TableCell>
                       {/* Margem */}
-                      <TableCell className="hidden lg:table-cell">
-                        <span
-                          className={`font-semibold text-sm ${marginVal >= 30 ? "text-success" : marginVal >= 15 ? "text-warning" : "text-destructive"}`}
-                        >
-                          {isMarginValid ? `${marginVal.toFixed(0)}%` : "—%"}
-                        </span>
-                      </TableCell>
+                      {showCosts && (
+                        <TableCell className="hidden lg:table-cell">
+                          <span
+                            className={`font-semibold text-sm ${marginVal >= 30 ? "text-success" : marginVal >= 15 ? "text-warning" : "text-destructive"}`}
+                          >
+                            {isMarginValid ? `${marginVal.toFixed(0)}%` : "—%"}
+                          </span>
+                        </TableCell>
+                      )}
                       {/* Status */}
                       <TableCell>
                         <StatusBadge variant={p.status === "Ativo" ? "success" : "muted"}>
@@ -1042,7 +1056,10 @@ function ProdutosPage() {
                   console.error("Erro renderizando produto na tabela:", p, err);
                   return (
                     <TableRow key={p?.id || Math.random().toString()}>
-                      <TableCell colSpan={11} className="text-destructive text-xs py-2 text-center">
+                      <TableCell
+                        colSpan={showCosts ? 11 : 9}
+                        className="text-destructive text-xs py-2 text-center"
+                      >
                         Erro ao exibir produto "{p?.name || "Sem nome"}". Verifique o console de
                         desenvolvedor.
                       </TableCell>
@@ -1098,7 +1115,7 @@ function ProdutosPage() {
                       <TableHead>Produto</TableHead>
                       <TableHead>Fornecedor</TableHead>
                       <TableHead>SKU</TableHead>
-                      <TableHead>Custo</TableHead>
+                      {showCosts && <TableHead>Custo</TableHead>}
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Ação</TableHead>
                     </TableRow>
@@ -1137,7 +1154,11 @@ function ProdutosPage() {
                           <TableCell className="font-mono text-xs">
                             {item.supplier_sku || "—"}
                           </TableCell>
-                          <TableCell className="text-sm font-medium">{fmt.format(cost)}</TableCell>
+                          {showCosts && (
+                            <TableCell className="text-sm font-medium">
+                              {fmt.format(cost)}
+                            </TableCell>
+                          )}
                           <TableCell>
                             {isAlreadyImported ? (
                               <StatusBadge variant="success">Importado</StatusBadge>

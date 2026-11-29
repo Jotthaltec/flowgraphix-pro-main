@@ -49,6 +49,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { rpcErrorMessage } from "@/lib/rpc-error";
 import { catalogEmptyMessage } from "@/lib/catalog-search";
+import { useCanSeeCosts } from "@/hooks/use-can-see-costs";
 import { CatalogSearchInput, HighlightedName } from "@/components/quotes/catalog-search-input";
 import { useCatalogSearch, useScrollActiveIntoView } from "@/hooks/use-catalog-search";
 import { QUOTE_FILTERS, quoteStatusMeta, toneVariant } from "@/lib/store-domain-ui";
@@ -121,6 +122,8 @@ function OrcamentosPage() {
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
   const [viewingQuoteId, setViewingQuoteId] = useState<string | null>(null);
   const [productSearch, setProductSearch] = useState("");
+  // Custo, lucro e margem só para admin e financeiro (src/lib/permissions.ts).
+  const showCosts = useCanSeeCosts();
   const [productFilterOrigin, setProductFilterOrigin] = useState("all");
   const [showProductList, setShowProductList] = useState(false);
 
@@ -526,7 +529,7 @@ function OrcamentosPage() {
               <TableHead className="hidden md:table-cell">Itens</TableHead>
               <TableHead className="hidden md:table-cell">Origem</TableHead>
               <TableHead>Valor Final</TableHead>
-              <TableHead className="hidden lg:table-cell">Lucro</TableHead>
+              {showCosts && <TableHead className="hidden lg:table-cell">Lucro</TableHead>}
               <TableHead>Status</TableHead>
               <TableHead className="w-12"></TableHead>
             </TableRow>
@@ -534,13 +537,16 @@ function OrcamentosPage() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-6">
+                <TableCell colSpan={showCosts ? 8 : 7} className="text-center py-6">
                   <Loader2 className="mx-auto animate-spin" />
                 </TableCell>
               </TableRow>
             ) : filteredData?.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-6 text-muted-foreground">
+                <TableCell
+                  colSpan={showCosts ? 8 : 7}
+                  className="text-center py-6 text-muted-foreground"
+                >
                   Nenhum orçamento encontrado.
                 </TableCell>
               </TableRow>
@@ -571,9 +577,11 @@ function OrcamentosPage() {
                     {getQuoteOriginBadge(q.id)}
                   </TableCell>
                   <TableCell className="font-semibold">{fmt.format(q.final_value)}</TableCell>
-                  <TableCell className="hidden lg:table-cell text-success font-medium">
-                    {fmt.format((q.final_value || 0) - (q.cost_value || 0))}
-                  </TableCell>
+                  {showCosts && (
+                    <TableCell className="hidden lg:table-cell text-success font-medium">
+                      {fmt.format((q.final_value || 0) - (q.cost_value || 0))}
+                    </TableCell>
+                  )}
                   <TableCell>
                     <StatusBadge variant={toneVariant(quoteStatusMeta(q.status || "").tone)}>
                       {quoteStatusMeta(q.status || "").label}
@@ -829,9 +837,11 @@ function OrcamentosPage() {
                                 <p className="text-xs font-bold">
                                   {fmt.format(p.sale_price || p.suggested_price || 0)}
                                 </p>
-                                <p className="text-[9px] text-muted-foreground">
-                                  Custo: {fmt.format(p.cost_price || p.base_cost || 0)}
-                                </p>
+                                {showCosts && (
+                                  <p className="text-[9px] text-muted-foreground">
+                                    Custo: {fmt.format(p.cost_price || p.base_cost || 0)}
+                                  </p>
+                                )}
                               </div>
                             </div>
                           );
@@ -866,8 +876,9 @@ function OrcamentosPage() {
             </div>
 
             {/* Custo e Venda */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
+            <div className={`grid gap-4 ${showCosts ? "grid-cols-2" : "grid-cols-1"}`}>
+              {/* O custo continua preenchido pelo catálogo; só não aparece para quem não pode ver. */}
+              <div className={showCosts ? "grid gap-2" : "hidden"}>
                 <Label>Custo Unitário (R$)</Label>
                 <Input
                   type="number"
@@ -908,27 +919,33 @@ function OrcamentosPage() {
             </div>
 
             {/* Resumo financeiro */}
-            <div className="p-3 bg-secondary/50 rounded-md grid grid-cols-3 gap-2">
+            <div
+              className={`p-3 bg-secondary/50 rounded-md grid gap-2 ${showCosts ? "grid-cols-3" : "grid-cols-1"}`}
+            >
               <div>
                 <p className="text-xs text-muted-foreground">Valor Final</p>
                 <p className="font-bold text-sm">{fmt.format(formData.final_value)}</p>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Lucro Esperado</p>
-                <p
-                  className={`font-bold text-sm ${formData.estimated_profit >= 0 ? "text-success" : "text-destructive"}`}
-                >
-                  {fmt.format(formData.estimated_profit)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Margem</p>
-                <p
-                  className={`font-bold text-sm ${formData.margin_percentage >= 30 ? "text-success" : formData.margin_percentage >= 15 ? "text-warning" : "text-destructive"}`}
-                >
-                  {formData.margin_percentage.toFixed(1)}%
-                </p>
-              </div>
+              {showCosts && (
+                <>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Lucro Esperado</p>
+                    <p
+                      className={`font-bold text-sm ${formData.estimated_profit >= 0 ? "text-success" : "text-destructive"}`}
+                    >
+                      {fmt.format(formData.estimated_profit)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Margem</p>
+                    <p
+                      className={`font-bold text-sm ${formData.margin_percentage >= 30 ? "text-success" : formData.margin_percentage >= 15 ? "text-warning" : "text-destructive"}`}
+                    >
+                      {formData.margin_percentage.toFixed(1)}%
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Observações */}

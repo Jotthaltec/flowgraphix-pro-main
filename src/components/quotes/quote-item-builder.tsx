@@ -19,6 +19,7 @@ import { SupplierCombinationWrapper } from "./supplier-combination-wrapper";
 import { useAuth } from "@/hooks/use-auth";
 import { Textarea } from "@/components/ui/textarea";
 import { catalogEmptyMessage } from "@/lib/catalog-search";
+import { useCanSeeCosts } from "@/hooks/use-can-see-costs";
 import { CatalogSearchInput, HighlightedName } from "@/components/quotes/catalog-search-input";
 import { useCatalogSearch, useScrollActiveIntoView } from "@/hooks/use-catalog-search";
 import type { QuoteItemCalculation } from "@/types/combinationTypes";
@@ -235,6 +236,8 @@ export function QuoteItemBuilder({
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [showProductPicker, setShowProductPicker] = useState(false);
   const [productSearch, setProductSearch] = useState("");
+  // Custo, lucro e margem só para admin e financeiro (src/lib/permissions.ts).
+  const showCosts = useCanSeeCosts();
   const [productFilterOrigin, setProductFilterOrigin] = useState("all");
 
   // Catálogo de produtos
@@ -659,7 +662,7 @@ export function QuoteItemBuilder({
                           {Object.keys(item.attributes).length} variação(ões)
                         </StatusBadge>
                       )}
-                      {attrCostSum > 0 && (
+                      {showCosts && attrCostSum > 0 && (
                         <span className="text-amber-600 font-medium">
                           +{fmt.format(attrCostSum)}/un (materiais)
                         </span>
@@ -828,7 +831,7 @@ export function QuoteItemBuilder({
               {/* Transparência: origem do custo e prazo do fornecedor */}
               {editingItem.is_supplier && (
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  {editingItem.override_label && (
+                  {showCosts && editingItem.override_label && (
                     <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                       Custo baseado em {editingItem.override_label} ·{" "}
                       {fmt.format(editingItem.unit_cost)}/un (ref. da combinação)
@@ -896,17 +899,19 @@ export function QuoteItemBuilder({
                                 <SelectItem key={opt.id} value={opt.value}>
                                   <div className="flex items-center justify-between w-full gap-4">
                                     <span>{opt.label}</span>
-                                    {editingItem.is_supplier
-                                      ? opt.real_cost != null && (
-                                          <span className="text-[10px] text-sky-600 font-semibold">
-                                            {fmt.format(opt.real_cost)}/un
-                                          </span>
-                                        )
-                                      : (opt.price_impact ?? 0) > 0 && (
-                                          <span className="text-[10px] text-amber-600 font-semibold">
-                                            +{fmt.format(opt.price_impact ?? 0)}
-                                          </span>
-                                        )}
+                                    {!showCosts
+                                      ? null
+                                      : editingItem.is_supplier
+                                        ? opt.real_cost != null && (
+                                            <span className="text-[10px] text-sky-600 font-semibold">
+                                              {fmt.format(opt.real_cost)}/un
+                                            </span>
+                                          )
+                                        : (opt.price_impact ?? 0) > 0 && (
+                                            <span className="text-[10px] text-amber-600 font-semibold">
+                                              +{fmt.format(opt.price_impact ?? 0)}
+                                            </span>
+                                          )}
                                   </div>
                                 </SelectItem>
                               ))}
@@ -969,49 +974,50 @@ export function QuoteItemBuilder({
                 </div>
               )}
 
-              {/* Resumo de custo do item */}
-              {(() => {
-                const attrCostSum = editingItem.is_supplier
-                  ? 0
-                  : Object.values(editingItem.attribute_price_impacts).reduce(
-                      (s, v) => s + (v || 0),
-                      0,
-                    );
-                const effectiveCost = editingItem.unit_cost + attrCostSum;
-                const profit = editingItem.total_price - editingItem.total_cost;
-                return (
-                  <div className="p-3 bg-secondary/50 rounded-md grid grid-cols-4 gap-2 text-center">
-                    <div>
-                      <p className="text-[10px] text-muted-foreground">Custo/un</p>
-                      <p className="font-bold text-xs">{fmt.format(effectiveCost)}</p>
+              {/* Resumo de custo do item (só admin e financeiro) */}
+              {showCosts &&
+                (() => {
+                  const attrCostSum = editingItem.is_supplier
+                    ? 0
+                    : Object.values(editingItem.attribute_price_impacts).reduce(
+                        (s, v) => s + (v || 0),
+                        0,
+                      );
+                  const effectiveCost = editingItem.unit_cost + attrCostSum;
+                  const profit = editingItem.total_price - editingItem.total_cost;
+                  return (
+                    <div className="p-3 bg-secondary/50 rounded-md grid grid-cols-4 gap-2 text-center">
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Custo/un</p>
+                        <p className="font-bold text-xs">{fmt.format(effectiveCost)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">
+                          Total ({editingItem.quantity}x)
+                        </p>
+                        <p className="font-bold text-xs text-primary">
+                          {fmt.format(editingItem.total_price)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Lucro</p>
+                        <p
+                          className={`font-bold text-xs ${profit >= 0 ? "text-emerald-600" : "text-red-500"}`}
+                        >
+                          {fmt.format(profit)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Margem</p>
+                        <p
+                          className={`font-bold text-xs ${editingItem.margin_percent >= 30 ? "text-emerald-600" : editingItem.margin_percent >= 15 ? "text-amber-600" : "text-red-500"}`}
+                        >
+                          {editingItem.margin_percent.toFixed(1)}%
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[10px] text-muted-foreground">
-                        Total ({editingItem.quantity}x)
-                      </p>
-                      <p className="font-bold text-xs text-primary">
-                        {fmt.format(editingItem.total_price)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-muted-foreground">Lucro</p>
-                      <p
-                        className={`font-bold text-xs ${profit >= 0 ? "text-emerald-600" : "text-red-500"}`}
-                      >
-                        {fmt.format(profit)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-muted-foreground">Margem</p>
-                      <p
-                        className={`font-bold text-xs ${editingItem.margin_percent >= 30 ? "text-emerald-600" : editingItem.margin_percent >= 15 ? "text-amber-600" : "text-red-500"}`}
-                      >
-                        {editingItem.margin_percent.toFixed(1)}%
-                      </p>
-                    </div>
-                  </div>
-                );
-              })()}
+                  );
+                })()}
             </>
           )}
 
@@ -1160,9 +1166,11 @@ export function QuoteItemBuilder({
                       <p className="text-xs font-bold">
                         {fmt.format(p.sale_price || p.suggested_price || 0)}
                       </p>
-                      <p className="text-[9px] text-muted-foreground">
-                        Custo: {fmt.format(p.cost_price || p.base_cost || 0)}
-                      </p>
+                      {showCosts && (
+                        <p className="text-[9px] text-muted-foreground">
+                          Custo: {fmt.format(p.cost_price || p.base_cost || 0)}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );

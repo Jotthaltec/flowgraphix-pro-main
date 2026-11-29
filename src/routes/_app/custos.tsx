@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { CostRoute } from "@/components/cost-gate";
 import { useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_app/custos")({ component: CustosPage });
+export const Route = createFileRoute("/_app/custos")({
+  component: () => (
+    <CostRoute>
+      <CustosPage />
+    </CostRoute>
+  ),
+});
 
 const fields = [
   { k: "material", l: "Custo do material" },

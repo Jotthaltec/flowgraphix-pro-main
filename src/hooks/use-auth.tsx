@@ -59,13 +59,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    // Cargo: store.profiles.role (mesmo da loja). Cada usuário lê o próprio perfil.
+    const { data: storeProfile } = await supabase
+      .schema("store")
+      .from("profiles")
+      .select("role, active")
+      .eq("id", userId)
+      .maybeSingle();
+
     if (data) {
       setProfile({
         id: data.id,
         full_name: data.full_name,
         company_name: data.companies?.name ?? null,
         company_id: data.company_id ?? null,
-        role: null,
+        role: storeProfile?.active ? (storeProfile.role ?? null) : null,
       });
     }
   }

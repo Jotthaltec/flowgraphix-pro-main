@@ -1,4 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { canSeeCosts } from "@/lib/permissions";
 import {
   LayoutDashboard,
   Users,
@@ -51,8 +52,8 @@ const items = [
   { title: "Catálogo do site", url: "/produtos-site", icon: Store },
   { title: "Integração Nexus", url: "/integracao-nexus", icon: Activity },
   { title: "Anúncios e Crescimento", url: "/anuncios", icon: Megaphone },
-  { title: "Hub de Fornecedores", url: "/hub-fornecedores", icon: Globe },
-  { title: "Custos & Lucro", url: "/custos", icon: Calculator },
+  { title: "Hub de Fornecedores", url: "/hub-fornecedores", icon: Globe, costs: true },
+  { title: "Custos & Lucro", url: "/custos", icon: Calculator, costs: true },
   { title: "Financeiro", url: "/financeiro", icon: Wallet },
   { title: "Arquivos & Artes", url: "/arquivos", icon: FolderOpen },
   { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
@@ -104,19 +105,21 @@ export function AppSidebar() {
           <SidebarGroupLabel>Operação</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => {
-                const active = pathname === item.url;
-                return (
-                  <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                      <Link to={item.url}>
-                        <item.icon className="h-4 w-4" />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+              {items
+                .filter((item) => !("costs" in item && item.costs) || canSeeCosts(profile?.role))
+                .map((item) => {
+                  const active = pathname === item.url;
+                  return (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+                        <Link to={item.url}>
+                          <item.icon className="h-4 w-4" />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
