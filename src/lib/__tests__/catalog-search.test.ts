@@ -153,3 +153,53 @@ describe("highlightSegments", () => {
     expect(highlightSegments("Banner", "")).toEqual([{ text: "Banner", match: false }]);
   });
 });
+
+describe("sinônimos", () => {
+  const grafica = [
+    { name: "Folheto em Couché Brilho" },
+    { name: "Folder 2 Dobras" },
+    { name: "Adesivo em Vinil" },
+    { name: "Mouse Pad Personalizado" },
+    { name: "Imã de Geladeira" },
+    { name: "Caneca de Porcelana", keywords: "presente brinde" },
+  ];
+
+  it("flyer e panfleto acham folheto", () => {
+    expect(rankCatalog(grafica, "flyer").map((p) => p.name)).toEqual(["Folheto em Couché Brilho"]);
+    expect(rankCatalog(grafica, "panfleto").map((p) => p.name)).toEqual([
+      "Folheto em Couché Brilho",
+    ]);
+  });
+
+  it("vale para começo de palavra, termo de duas palavras e acento", () => {
+    expect(rankCatalog(grafica, "panfl")[0].name).toBe("Folheto em Couché Brilho");
+    expect(rankCatalog(grafica, "mousepad")[0].name).toBe("Mouse Pad Personalizado");
+    expect(rankCatalog(grafica, "magnético")[0].name).toBe("Imã de Geladeira");
+    expect(rankCatalog(grafica, "sticker vinil")[0].name).toBe("Adesivo em Vinil");
+  });
+
+  it("nome direto vale mais que sinônimo", () => {
+    const lista = [{ name: "Adesivo em Vinil" }, { name: "Sticker Redondo" }];
+    expect(rankCatalog(lista, "sticker").map((p) => p.name)).toEqual([
+      "Sticker Redondo",
+      "Adesivo em Vinil",
+    ]);
+  });
+
+  it("palavras-chave casam com peso menor que o nome", () => {
+    const lista = [
+      { name: "Caneca de Porcelana", keywords: "brinde" },
+      { name: "Brinde Corporativo" },
+    ];
+    expect(rankCatalog(lista, "brinde").map((p) => p.name)).toEqual([
+      "Brinde Corporativo",
+      "Caneca de Porcelana",
+    ]);
+  });
+
+  it("completa com o sinônimo quando nenhum nome começa assim", () => {
+    expect(predictCompletion(grafica, "fly")).toBe("flyer");
+    expect(predictCompletion(grafica, "xica")).toBe("xicara");
+    expect(predictCompletion([{ name: "Banner" }], "fly")).toBeNull();
+  });
+});

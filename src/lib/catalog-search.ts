@@ -11,7 +11,12 @@
  *   em palavras de 4+ letras ("adeivo" acha "Adesivo"; 2 erros a partir de 7);
  * - `predictCompletion` sugere o fim da palavra que está sendo digitada, com
  *   base nas palavras dos produtos que ainda casam com o resto do termo;
- * - `highlightSegments` marca na tela o trecho do nome que casou.
+ * - `highlightSegments` marca na tela o trecho do nome que casou;
+ * - sinônimos do ramo gráfico (`CATALOG_SYNONYMS`): "flyer" acha "Folheto",
+ *   "sticker" acha "Adesivo", "mousepad" acha "Mouse Pad".
+ *
+ * O mesmo arquivo existe na loja (Nexus-Printi/src/lib/catalog-search.ts);
+ * mantenha os dois iguais.
  */
 
 export type CatalogSearchable = {
@@ -19,7 +24,38 @@ export type CatalogSearchable = {
   commercial_name?: string | null;
   internal_sku?: string | null;
   supplier_sku?: string | null;
+  /** Texto secundário (descrição curta, categoria, tags): casa com peso menor. */
+  keywords?: string | null;
 };
+
+/**
+ * Grupos de termos equivalentes (já normalizados: sem acento, minúsculos).
+ * Um termo pode ter mais de uma palavra ("mouse pad"). Quem digita qualquer
+ * termo do grupo acha produtos com qualquer outro.
+ */
+export const CATALOG_SYNONYMS: readonly (readonly string[])[] = [
+  ["flyer", "flayer", "folheto", "panfleto", "filipeta"],
+  ["folder", "prospecto"],
+  ["cartao", "card"],
+  ["adesivo", "sticker", "autocolante"],
+  ["etiqueta", "rotulo"],
+  ["lona", "frontlight"],
+  ["roll up", "rollup"],
+  ["wind banner", "windbanner", "wind flag", "bandeira"],
+  ["ima", "magnetico", "magneto"],
+  ["caneca", "xicara", "mug"],
+  ["camiseta", "camisa", "blusa", "tshirt", "t shirt"],
+  ["bone", "cap"],
+  ["ecobag", "eco bag", "sacola", "bolsa"],
+  ["quadro", "canvas", "tela"],
+  ["calendario", "folhinha"],
+  ["bloco", "talao"],
+  ["display", "expositor"],
+  ["placa", "plaquinha"],
+  ["cartaz", "poster"],
+  ["mouse pad", "mousepad"],
+  ["caderneta", "moleskine"],
+];
 
 export function normalizeSearch(value: string | null | undefined): string {
   return (value ?? "")
@@ -94,7 +130,37 @@ function isTypoOf(token: string, word: string): boolean {
   return false;
 }
 
-type Indexed = { words: string[]; skus: string[]; name: string; haystack: string };
+type Indexed = {
+  words: string[];
+  skus: string[];
+  name: string;
+  haystack: string;
+  extra: string[];
+};
+
+function splitWords(text: string): string[] {
+  return normalizeSearch(text)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+/** Outros termos do mesmo grupo de sinônimos (token completo ou começo de um termo, 3+ letras). */
+function synonymsOf(token: string): string[][] {
+  if (token.length < 3) return [];
+  const out: string[][] = [];
+  for (const group of CATALOG_SYNONYMS) {
+    const hit = group.find(
+      (t) => t === token || t.replace(" ", "") === token || t.startsWith(token),
+    );
+    if (!hit) continue;
+    for (const t of group) if (t !== token) out.push(t.split(" "));
+  }
+  return out;
+}
+
+function phraseIn(words: string[], phrase: string[]): boolean {
+  return phrase.every((p) => words.some((w) => w === p || w.startsWith(p)));
+}
 
 function indexProduct(product: CatalogSearchable): Indexed {
   const textWords = normalizeSearch(
@@ -111,6 +177,7 @@ function indexProduct(product: CatalogSearchable): Indexed {
     skus,
     name: normalizeSearch(product.name),
     haystack: haystackOf(product),
+    extra: splitWords(product.keywords ?? ""),
   };
 }
 
@@ -119,7 +186,11 @@ function tokenScore(token: string, idx: Indexed): number {
   if (idx.words.includes(token)) return 30;
   if (idx.words.some((w) => w.startsWith(token))) return 20;
   if (idx.haystack.includes(token)) return 10;
+  const synonyms = synonymsOf(token);
+  if (synonyms.some((phrase) => phraseIn(idx.words, phrase))) return 8;
+  if (idx.extra.some((w) => w === token || (token.length >= 3 && w.startsWith(token)))) return 6;
   if (idx.words.some((w) => isTypoOf(token, w))) return 4;
+  if (synonyms.some((phrase) => phraseIn(idx.extra, phrase))) return 3;
   return 0;
 }
 
@@ -199,6 +270,20 @@ export function predictCompletion(
         (norm.length < best.norm.length || (norm.length === best.norm.length && norm < best.norm)))
     ) {
       best = { norm, display, count };
+    }
+  }
+  if (!best) {
+    // Nenhuma palavra do catálogo começa assim: tenta um sinônimo que leve a produto.
+    for (const group of CATALOG_SYNONYMS) {
+      for (const t of group) {
+        if (t.includes(" ") || t.length <= last.length || !t.startsWith(last)) continue;
+        const candidate = previous ? `${previous} ${t}` : t;
+        if (products.some((p) => catalogScore(p, candidate) > 0)) {
+          best = { norm: t, display: t, count: 0 };
+          break;
+        }
+      }
+      if (best) break;
     }
   }
   if (!best) return null;
