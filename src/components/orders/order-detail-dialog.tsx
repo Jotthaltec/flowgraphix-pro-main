@@ -32,6 +32,7 @@ import {
 } from "@/lib/store-domain";
 import { orderStatusMeta, paymentStatusMeta, toneVariant } from "@/lib/store-domain-ui";
 import { OrderActions } from "./order-actions";
+import { ProductionRelease } from "./production-release";
 
 const brl = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
@@ -190,6 +191,15 @@ export function OrderDetailDialog({ orderId, onClose }: { orderId: string; onClo
                 shipping_cost: Number(o.shipping_cost),
                 tracking_code: o.tracking_code,
               }}
+            />
+
+            <ProductionRelease
+              order={{ id: o.id, status: o.status }}
+              items={(o.items ?? []).map((i) => ({
+                id: i.id,
+                product_name: i.product_name,
+                art_status: i.art_status,
+              }))}
             />
 
             <div className="grid gap-4 sm:grid-cols-2">

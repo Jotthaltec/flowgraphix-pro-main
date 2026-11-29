@@ -14,8 +14,9 @@ begin
   insert into store.orders (status, payment_status, payment_method, shipping_method, subtotal, total)
   values ('pago', 'pago', 'pix', p_entrega, 10 * p_itens, 10 * p_itens) returning id into v_id;
   for i in 1..p_itens loop
-    insert into store.order_items (order_id, product_name, quantity, unit_price, total_price)
-    values (v_id, 'QA item ' || i, 10, 1, 10);
+    -- Arte aprovada: a produção só começa com a arte resolvida (20261130010000).
+    insert into store.order_items (order_id, product_name, quantity, unit_price, total_price, art_status)
+    values (v_id, 'QA item ' || i, 10, 1, 10, 'aprovada');
   end loop;
   update store.orders set status = 'aprovado_producao' where id = v_id;
   return v_id;

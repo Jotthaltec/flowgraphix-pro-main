@@ -44,6 +44,8 @@ function NovoOrcamentoPage() {
   const [clientId, setClientId] = useState("");
   const [validUntilDays, setValidUntilDays] = useState(15);
   const [deliveryDays, setDeliveryDays] = useState(7);
+  // Entrada exigida para produzir (20261130010000): 0% só admin/vendedor autorizado.
+  const [depositPct, setDepositPct] = useState(50);
   const [notes, setNotes] = useState("");
 
   // Step 2: Items
@@ -131,6 +133,7 @@ function NovoOrcamentoPage() {
           discount_total: globalDiscount,
           delivery_days: deliveryDays,
           valid_until: validUntilCivil,
+          deposit_pct: depositPct,
           notes: notes || null,
           source: "flow",
         },
@@ -225,6 +228,27 @@ function NovoOrcamentoPage() {
                       onChange={(e) => setDeliveryDays(parseInt(e.target.value) || 7)}
                     />
                   </div>
+                </div>
+
+                <div>
+                  <Label className="mt-1">Entrada para iniciar a produção</Label>
+                  <Select
+                    value={String(depositPct)}
+                    onValueChange={(v) => setDepositPct(Number(v))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="50">50% de entrada</SelectItem>
+                      <SelectItem value="100">100% antes de produzir</SelectItem>
+                      <SelectItem value="0">0% (sem entrada, só com autorização)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    A produção começa com a arte aprovada e esta entrada paga. Para entregar, o
+                    pedido precisa estar 100% pago.
+                  </p>
                 </div>
               </div>
 

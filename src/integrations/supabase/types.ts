@@ -6268,7 +6268,6 @@ export type Database = {
       map_customer_type: { Args: { p_type: string }; Returns: string }
       map_payment_status: { Args: { p_status: string }; Returns: string }
       map_production_status: { Args: { p_status: string }; Returns: string }
-      unaccent: { Args: { "": string }; Returns: string }
       upsert_supplier_account: {
         Args: {
           p_company_id: string
@@ -6467,6 +6466,7 @@ export type Database = {
           decided_by: string | null
           decided_by_name: string | null
           id: string
+          on_behalf: boolean
           order_id: string
           order_item_id: string | null
           status: string
@@ -6479,6 +6479,7 @@ export type Database = {
           decided_by?: string | null
           decided_by_name?: string | null
           id?: string
+          on_behalf?: boolean
           order_id: string
           order_item_id?: string | null
           status: string
@@ -6491,6 +6492,7 @@ export type Database = {
           decided_by?: string | null
           decided_by_name?: string | null
           id?: string
+          on_behalf?: boolean
           order_id?: string
           order_item_id?: string | null
           status?: string
@@ -7734,6 +7736,86 @@ export type Database = {
           },
         ]
       }
+      integration_events: {
+        Row: {
+          attempts: number
+          event_key: string
+          event_type: string
+          external_id: string | null
+          id: string
+          last_error: string | null
+          order_id: string | null
+          payload: Json
+          processed_at: string | null
+          provider: string
+          received_at: string
+          status: string
+        }
+        Insert: {
+          attempts?: number
+          event_key: string
+          event_type: string
+          external_id?: string | null
+          id?: string
+          last_error?: string | null
+          order_id?: string | null
+          payload?: Json
+          processed_at?: string | null
+          provider: string
+          received_at?: string
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          event_key?: string
+          event_type?: string
+          external_id?: string | null
+          id?: string
+          last_error?: string | null
+          order_id?: string | null
+          payload?: Json
+          processed_at?: string | null
+          provider?: string
+          received_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integration_health: {
+        Row: {
+          consecutive_failures: number
+          last_error: string | null
+          last_failure_at: string | null
+          last_success_at: string | null
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          consecutive_failures?: number
+          last_error?: string | null
+          last_failure_at?: string | null
+          last_success_at?: string | null
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          consecutive_failures?: number
+          last_error?: string | null
+          last_failure_at?: string | null
+          last_success_at?: string | null
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       margin_tables: {
         Row: {
           category_id: string | null
@@ -8076,6 +8158,32 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "marketing_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mercado_pago_attempts: {
+        Row: {
+          attempt_id: string
+          order_id: string
+          provider_order_id: string | null
+        }
+        Insert: {
+          attempt_id: string
+          order_id: string
+          provider_order_id?: string | null
+        }
+        Update: {
+          attempt_id?: string
+          order_id?: string
+          provider_order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mercado_pago_attempts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -8571,6 +8679,9 @@ export type Database = {
         Row: {
           art_flow: string | null
           art_status: string
+          art_waived_at: string | null
+          art_waived_by: string | null
+          art_waived_reason: string | null
           base_price: number
           created_at: string
           id: string
@@ -8591,6 +8702,9 @@ export type Database = {
         Insert: {
           art_flow?: string | null
           art_status?: string
+          art_waived_at?: string | null
+          art_waived_by?: string | null
+          art_waived_reason?: string | null
           base_price?: number
           created_at?: string
           id?: string
@@ -8611,6 +8725,9 @@ export type Database = {
         Update: {
           art_flow?: string | null
           art_status?: string
+          art_waived_at?: string | null
+          art_waived_by?: string | null
+          art_waived_reason?: string | null
           base_price?: number
           created_at?: string
           id?: string
@@ -8740,6 +8857,7 @@ export type Database = {
           credit_used: number
           customer_id: string | null
           delivered_at: string | null
+          deposit_pct: number
           discount_total: number
           estimated_delivery: string | null
           id: string
@@ -8778,6 +8896,7 @@ export type Database = {
           credit_used?: number
           customer_id?: string | null
           delivered_at?: string | null
+          deposit_pct: number
           discount_total?: number
           estimated_delivery?: string | null
           id?: string
@@ -8816,6 +8935,7 @@ export type Database = {
           credit_used?: number
           customer_id?: string | null
           delivered_at?: string | null
+          deposit_pct?: number
           discount_total?: number
           estimated_delivery?: string | null
           id?: string
@@ -9486,6 +9606,7 @@ export type Database = {
       }
       product_price_tiers: {
         Row: {
+          compare_at_unit_price: number | null
           id: string
           max_qty: number | null
           min_qty: number
@@ -9496,6 +9617,7 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          compare_at_unit_price?: number | null
           id?: string
           max_qty?: number | null
           min_qty: number
@@ -9506,6 +9628,7 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          compare_at_unit_price?: number | null
           id?: string
           max_qty?: number | null
           min_qty?: number
@@ -9703,6 +9826,7 @@ export type Database = {
       }
       product_variant_price_tiers: {
         Row: {
+          compare_at_unit_price: number | null
           id: string
           position: number
           production_days: number | null
@@ -9712,6 +9836,7 @@ export type Database = {
           variant_id: string
         }
         Insert: {
+          compare_at_unit_price?: number | null
           id?: string
           position?: number
           production_days?: number | null
@@ -9721,6 +9846,7 @@ export type Database = {
           variant_id: string
         }
         Update: {
+          compare_at_unit_price?: number | null
           id?: string
           position?: number
           production_days?: number | null
@@ -10419,6 +10545,10 @@ export type Database = {
           crm_id: string | null
           customer_id: string | null
           delivery_days: number | null
+          deposit_pct: number
+          discount_approved_at: string | null
+          discount_approved_by: string | null
+          discount_approved_pct: number | null
           discount_total: number
           discount_type: string | null
           discount_value: number
@@ -10459,6 +10589,10 @@ export type Database = {
           crm_id?: string | null
           customer_id?: string | null
           delivery_days?: number | null
+          deposit_pct?: number
+          discount_approved_at?: string | null
+          discount_approved_by?: string | null
+          discount_approved_pct?: number | null
           discount_total?: number
           discount_type?: string | null
           discount_value?: number
@@ -10499,6 +10633,10 @@ export type Database = {
           crm_id?: string | null
           customer_id?: string | null
           delivery_days?: number | null
+          deposit_pct?: number
+          discount_approved_at?: string | null
+          discount_approved_by?: string | null
+          discount_approved_pct?: number | null
           discount_total?: number
           discount_type?: string | null
           discount_value?: number
@@ -10549,6 +10687,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_discount_approved_by_fkey"
+            columns: ["discount_approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -10787,6 +10932,7 @@ export type Database = {
       }
       seller_profiles: {
         Row: {
+          can_waive_deposit: boolean
           commission_pct: number
           created_at: string
           discount_limit_pct: number
@@ -10796,6 +10942,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          can_waive_deposit?: boolean
           commission_pct?: number
           created_at?: string
           discount_limit_pct?: number
@@ -10805,6 +10952,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          can_waive_deposit?: boolean
           commission_pct?: number
           created_at?: string
           discount_limit_pct?: number
@@ -11404,7 +11552,36 @@ export type Database = {
       }
     }
     Functions: {
+      _apply_order_payment: {
+        Args: { p_note: string; p_order_id: string }
+        Returns: Json
+      }
+      _deposit_released: {
+        Args: {
+          p_deposit_pct: number
+          p_order_id: string
+          p_payment_method: string
+          p_payment_status: string
+          p_total: number
+        }
+        Returns: boolean
+      }
       admin_remove_product: { Args: { p_product_id: string }; Returns: string }
+      apply_gateway_payment: {
+        Args: {
+          p_amount: number
+          p_currency?: string
+          p_gateway_payment_id: string
+          p_order_id: string
+          p_provider: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      approve_quote_discount: {
+        Args: { p_note?: string; p_quote_id: string }
+        Returns: Json
+      }
       archive_crm_product: {
         Args: { p_crm_product_id: string; p_reason: string }
         Returns: Json
@@ -11412,6 +11589,7 @@ export type Database = {
       attribute_order: { Args: { p_order_id: string }; Returns: undefined }
       auth_role: { Args: never; Returns: string }
       can_access_customer: { Args: { target: string }; Returns: boolean }
+      can_waive_deposit: { Args: never; Returns: boolean }
       cancel_order: {
         Args: { p_order_id: string; p_reason: string }
         Returns: Json
@@ -11490,10 +11668,12 @@ export type Database = {
         Args: { p_idempotency_key: string; p_items: Json; p_quote: Json }
         Returns: Json
       }
+      crm_categoria_chave: { Args: { value: string }; Returns: string }
       crm_move_order: {
         Args: { p_column: string; p_order_id: string }
         Returns: Json
       }
+      crm_resolver_categoria: { Args: { p_name: string }; Returns: string }
       crm_set_order_payment: {
         Args: { p_crm_status: string; p_order_id: string }
         Returns: undefined
@@ -11521,6 +11701,16 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: undefined
       }
+      expire_overdue_quotes: { Args: never; Returns: number }
+      finish_integration_event: {
+        Args: {
+          p_error?: string
+          p_event_id: string
+          p_order_id?: string
+          p_status: string
+        }
+        Returns: undefined
+      }
       get_public_quote: { Args: { token: string }; Returns: Json }
       increment_marketing_download: {
         Args: { p_asset_id: string }
@@ -11540,6 +11730,16 @@ export type Database = {
           p_subject_type: string
         }
         Returns: boolean
+      }
+      log_operation: {
+        Args: {
+          p_action: string
+          p_description: string
+          p_entity: string
+          p_entity_id: string
+          p_metadata?: Json
+        }
+        Returns: undefined
       }
       marketing_attributed_orders: {
         Args: { p_from: string; p_limit?: number; p_to: string }
@@ -11597,6 +11797,9 @@ export type Database = {
       meta_hash: { Args: { p_value: string }; Returns: string }
       meta_phone: { Args: { p_value: string }; Returns: string }
       open_cash_session: { Args: { p_opening_amount?: number }; Returns: Json }
+      order_amount_paid: { Args: { p_order_id: string }; Returns: number }
+      order_art_resolved: { Args: { p_order_id: string }; Returns: boolean }
+      order_release_status: { Args: { p_order_id: string }; Returns: Json }
       order_status_rank: { Args: { p_status: string }; Returns: number }
       process_product_sync_queue: { Args: { p_limit?: number }; Returns: Json }
       product_commercial_refs: {
@@ -11630,9 +11833,31 @@ export type Database = {
         Args: { p_crm_product_id: string; p_origin: string }
         Returns: Json
       }
+      quote_discount_limit: {
+        Args: { p_quote: Database["store"]["Tables"]["quotes"]["Row"] }
+        Returns: number
+      }
+      quote_discount_pct: {
+        Args: { p_quote: Database["store"]["Tables"]["quotes"]["Row"] }
+        Returns: number
+      }
       quote_transition_allowed: {
         Args: { p_from: string; p_to: string }
         Returns: boolean
+      }
+      record_integration_event: {
+        Args: {
+          p_event_key: string
+          p_event_type: string
+          p_external_id: string
+          p_payload?: Json
+          p_provider: string
+        }
+        Returns: Json
+      }
+      record_integration_health: {
+        Args: { p_error?: string; p_ok: boolean; p_provider: string }
+        Returns: undefined
       }
       record_marketing_consent: {
         Args: {
@@ -11647,6 +11872,28 @@ export type Database = {
       record_marketing_touchpoint: {
         Args: { p_payload: Json; p_session_id: string }
         Returns: string
+      }
+      register_gateway_charge: {
+        Args: {
+          p_charge_id: string
+          p_order_id: string
+          p_payment_link: string
+          p_provider: string
+        }
+        Returns: Json
+      }
+      register_order_payment: {
+        Args: {
+          p_amount: number
+          p_method?: string
+          p_note?: string
+          p_order_id: string
+        }
+        Returns: Json
+      }
+      release_production_if_ready: {
+        Args: { p_order_id: string }
+        Returns: boolean
       }
       remove_product_internal: {
         Args: { p_origin: string; p_product_id: string }
@@ -11664,6 +11911,10 @@ export type Database = {
           quantity: string
           website?: string
         }
+        Returns: Json
+      }
+      request_quote_discount_approval: {
+        Args: { p_note?: string; p_quote_id: string }
         Returns: Json
       }
       respond_public_quote: {
@@ -11694,6 +11945,10 @@ export type Database = {
         }
         Returns: Json
       }
+      set_order_deposit: {
+        Args: { p_order_id: string; p_pct: number }
+        Returns: Json
+      }
       set_order_shipment: {
         Args: {
           p_carrier?: string
@@ -11705,6 +11960,7 @@ export type Database = {
       }
       slugify: { Args: { value: string }; Returns: string }
       text_array_to_string: { Args: { value: string[] }; Returns: string }
+      today_sp: { Args: never; Returns: string }
       unpublish_crm_product: {
         Args: { p_crm_product_id: string; p_reason: string }
         Returns: Json
@@ -11726,6 +11982,10 @@ export type Database = {
           p_skip_reason: string
         }
         Returns: undefined
+      }
+      waive_item_art: {
+        Args: { p_item_id: string; p_reason: string }
+        Returns: Json
       }
       withdraw_crm_product: {
         Args: { p_crm_product_id: string; p_mode: string; p_reason: string }

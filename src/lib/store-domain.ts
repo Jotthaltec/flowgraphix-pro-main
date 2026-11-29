@@ -406,6 +406,7 @@ export const ART_STATUSES = [
   "aprovada",
   "reprovada",
   "alteracao_solicitada",
+  "dispensada",
 ] as const;
 
 export type ArtStatus = (typeof ART_STATUSES)[number];
@@ -417,6 +418,7 @@ export const ART_STATUS_META: Record<ArtStatus, { label: string; tone: Tone }> =
   aprovada: { label: "Aprovada", tone: "success" },
   reprovada: { label: "Reprovada", tone: "danger" },
   alteracao_solicitada: { label: "Alteração solicitada", tone: "warning" },
+  dispensada: { label: "Prova dispensada", tone: "neutral" },
 };
 
 /* ------------------------------- Chamados ------------------------------- */

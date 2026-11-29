@@ -155,6 +155,32 @@ Regras (aprovadas em 03/10/2026):
     confirmado (`tr_guard_order_release`); `faturado` (venda a prazo aprovada
     para revenda) é a exceção.
   Teste: `supabase/tests/33_regras_comerciais.sql`.
+- **Liberação para produção** (20261130010000, decidida em 29/11/2026): o
+  pedido só entra em produção (`aprovado_producao` em diante, ou OP criada à
+  mão) com **arte resolvida** e **entrada paga**. Gatilhos
+  `tr_guard_production_release` (pedido) e `tr_guard_production_order_insert`
+  (OP) recusam com `22023` dizendo o que falta.
+  - *Entrada*: `deposit_pct` de 0, 50 ou 100% na proposta e no pedido. O pedido
+    herda da proposta; sem proposta, compra do cliente (loja, painel, revenda,
+    marketplace) é 100% e venda da equipe (vendedor, WhatsApp, balcão) é 50%.
+    0% só com admin ou `seller_profiles.can_waive_deposit`. Faturado conta como
+    pago. Alterar: `store.set_order_deposit` (antes da produção).
+  - *Pagamento parcial*: `store.register_order_payment` grava a parte paga como
+    lançamento `pago`, abate a cobrança pendente e deixa o pedido em
+    `processando`; quitar o saldo cai na baixa normal (`_apply_order_payment`),
+    sem contar em dobro. "Entrada paga" do Financeiro do CRM registra 50%.
+    Para sair (envio/entrega) continua valendo 100% pago.
+  - *Arte resolvida*: cada item com prova `aprovada` ou `dispensada`
+    (`store.waive_item_art`, equipe, motivo obrigatório). A equipe pode
+    registrar a aprovação dada por WhatsApp/telefone: `art_approvals.on_behalf`
+    fica `true`, `decided_by` é quem registrou e a nota é obrigatória.
+  - *Liberação automática*: aprovar a arte, dispensar, pagar ou mudar a entrada
+    chama `store.release_production_if_ready`, que passa o pedido para
+    `aprovado_producao` (e a OP nasce). Arte pronta sem entrada vira
+    `aguardando_pagamento`. Balcão lançado já pago com produção imediata
+    dispensa a prova no próprio `create_order`.
+  - Situação para as telas: `store.order_release_status` (equipe ou dono).
+  Teste: `supabase/tests/34_liberacao_producao.sql`.
 - **Status do produto no Flow × loja:** a publicação grava
   `store.products.active = (status = 'Ativo')`. Produto publicado precisa estar
   `Ativo` no Flow, senão a próxima republicação (inclusive pela fila) o tira do
