@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { catalogEmptyMessage, matchesCatalogSearch, normalizeSearch } from "@/lib/catalog-search";
+import {
+  catalogEmptyMessage,
+  editDistance,
+  highlightSegments,
+  matchesCatalogSearch,
+  normalizeSearch,
+  predictCompletion,
+  rankCatalog,
+} from "@/lib/catalog-search";
 
 const adesivo = {
   name: "Adesivo Personalizado",
@@ -64,5 +72,84 @@ describe("catalogEmptyMessage", () => {
     expect(catalogEmptyMessage({ isLoading: false, error: null, total: 5, term: "xyz" })).toBe(
       'Nenhum produto encontrado para "xyz".',
     );
+  });
+});
+
+const catalogo = [
+  { name: "Banner em Lona", internal_sku: "BN-01" },
+  { name: "Adesivo Vinil Recortado", supplier_sku: "FUT-900" },
+  adesivo,
+  { name: "Etiqueta Adesiva", internal_sku: "ET-10" },
+  cartao,
+  { name: "Cartão de Visita Laminado", internal_sku: "CV-02" },
+];
+
+describe("editDistance", () => {
+  it("conta troca, falta, sobra e inversão de letras", () => {
+    expect(editDistance("adesivo", "adesivo")).toBe(0);
+    expect(editDistance("adeivo", "adesivo")).toBe(1);
+    expect(editDistance("adesvio", "adesivo")).toBe(1);
+    expect(editDistance("banner", "lona", 2)).toBe(3);
+  });
+});
+
+describe("rankCatalog", () => {
+  it("coloca primeiro o nome que começa com o termo", () => {
+    const nomes = rankCatalog(catalogo, "adesivo").map((p) => p.name);
+    expect(nomes.slice(0, 2)).toEqual(["Adesivo Personalizado", "Adesivo Vinil Recortado"]);
+    expect(nomes).not.toContain("Banner em Lona");
+  });
+
+  it("SKU exato vem primeiro", () => {
+    expect(rankCatalog(catalogo, "cv-02")[0].name).toBe("Cartão de Visita Laminado");
+  });
+
+  it("tolera um erro de digitação em palavras de 4+ letras", () => {
+    expect(rankCatalog(catalogo, "adeivo personalizado")[0].name).toBe("Adesivo Personalizado");
+    expect(rankCatalog(catalogo, "banenr").map((p) => p.name)).toEqual(["Banner em Lona"]);
+  });
+
+  it("não inventa resultado para palavra curta errada", () => {
+    expect(rankCatalog(catalogo, "xyz")).toEqual([]);
+  });
+
+  it("termo vazio mantém a ordem original", () => {
+    expect(rankCatalog(catalogo, " ")).toEqual(catalogo);
+  });
+});
+
+describe("predictCompletion", () => {
+  it("completa a palavra mais comum entre os produtos", () => {
+    expect(predictCompletion(catalogo, "ades")).toBe("adesivo");
+    expect(predictCompletion(catalogo, "Cart")).toBe("Cartão");
+  });
+
+  it("usa as palavras anteriores para escolher", () => {
+    expect(predictCompletion(catalogo, "adesivo p")).toBeNull();
+    expect(predictCompletion(catalogo, "adesivo pe")).toBe("adesivo personalizado");
+    expect(predictCompletion(catalogo, "adesivo vi")).toBe("adesivo vinil");
+  });
+
+  it("respeita maiúsculas digitadas", () => {
+    expect(predictCompletion(catalogo, "BAN")).toBe("BANNER");
+  });
+
+  it("não sugere com espaço no fim, palavra completa ou sem candidato", () => {
+    expect(predictCompletion(catalogo, "adesivo ")).toBeNull();
+    expect(predictCompletion(catalogo, "banner")).toBeNull();
+    expect(predictCompletion(catalogo, "zz")).toBeNull();
+  });
+});
+
+describe("highlightSegments", () => {
+  it("marca o trecho buscado, mesmo com acento diferente", () => {
+    expect(highlightSegments("Cartão de Visita", "cartao")).toEqual([
+      { text: "Cartão", match: true },
+      { text: " de Visita", match: false },
+    ]);
+  });
+
+  it("sem termo devolve o texto inteiro", () => {
+    expect(highlightSegments("Banner", "")).toEqual([{ text: "Banner", match: false }]);
   });
 });

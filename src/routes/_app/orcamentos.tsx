@@ -48,7 +48,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { rpcErrorMessage } from "@/lib/rpc-error";
-import { catalogEmptyMessage, matchesCatalogSearch } from "@/lib/catalog-search";
+import { catalogEmptyMessage } from "@/lib/catalog-search";
+import { CatalogSearchInput, HighlightedName } from "@/components/quotes/catalog-search-input";
+import { useCatalogSearch, useScrollActiveIntoView } from "@/hooks/use-catalog-search";
 import { QUOTE_FILTERS, quoteStatusMeta, toneVariant } from "@/lib/store-domain-ui";
 import {
   DropdownMenu,
@@ -271,11 +273,9 @@ function OrcamentosPage() {
   }, [selectProductId, catalogProducts]);
 
   // Filtra produtos no seletor
-  const filteredCatalogProducts = useMemo(() => {
+  const originCatalogProducts = useMemo(() => {
     return (
       catalogProducts?.filter((p) => {
-        const matchesSearch = matchesCatalogSearch(p, productSearch);
-
         let matchesOrigin = true;
         if (productFilterOrigin === "manual")
           matchesOrigin = (p.origin === "manual" || p.origin === null) && !p.imported_from_supplier;
@@ -283,10 +283,18 @@ function OrcamentosPage() {
           matchesOrigin = p.origin === "supplier_import" || p.imported_from_supplier === true;
         if (productFilterOrigin === "service") matchesOrigin = p.type === "service";
 
-        return matchesSearch && matchesOrigin;
+        return matchesOrigin;
       }) || []
     );
-  }, [catalogProducts, productSearch, productFilterOrigin]);
+  }, [catalogProducts, productFilterOrigin]);
+
+  const {
+    results: filteredCatalogProducts,
+    completion: productCompletion,
+    activeIndex: productActiveIndex,
+    setActiveIndex: setProductActiveIndex,
+  } = useCatalogSearch(originCatalogProducts, productSearch);
+  useScrollActiveIntoView("quote-form-catalog", productActiveIndex);
 
   // Filtra orçamentos
   const filteredData = quotes?.filter((item) => {
@@ -711,23 +719,31 @@ function OrcamentosPage() {
                     className="flex items-center gap-2 p-2.5 border rounded-md cursor-pointer hover:bg-secondary/30 transition-colors"
                     onClick={() => setShowProductList(!showProductList)}
                   >
-                    <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <input
-                      type="text"
+                    <CatalogSearchInput
+                      listId="quote-form-catalog"
                       placeholder="Buscar no catálogo por nome ou SKU..."
                       value={productSearch}
-                      onChange={(e) => {
-                        setProductSearch(e.target.value);
+                      onChange={(v) => {
+                        setProductSearch(v);
                         setShowProductList(true);
                       }}
+                      completion={productCompletion}
+                      resultCount={showProductList ? filteredCatalogProducts.length : 0}
+                      activeIndex={productActiveIndex}
+                      onActiveIndexChange={setProductActiveIndex}
+                      onPick={(i) => handleSelectProduct(filteredCatalogProducts[i])}
+                      onEscape={() => setShowProductList(false)}
                       onFocus={() => setShowProductList(true)}
-                      className="flex-1 bg-transparent text-sm outline-none"
+                      trailing={<ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
                     />
-                    <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
                   </div>
 
                   {showProductList && (
-                    <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-background border rounded-md shadow-lg max-h-64 overflow-y-auto">
+                    <div
+                      id="quote-form-catalog"
+                      role="listbox"
+                      className="absolute z-50 top-full left-0 right-0 mt-1 bg-background border rounded-md shadow-lg max-h-64 overflow-y-auto"
+                    >
                       {/* Filtros rápidos dentro do seletor */}
                       <div className="sticky top-0 bg-background border-b p-2 flex gap-1">
                         {[
@@ -763,7 +779,7 @@ function OrcamentosPage() {
                           })}
                         </div>
                       ) : (
-                        filteredCatalogProducts.map((p) => {
+                        filteredCatalogProducts.map((p, index) => {
                           const imgSrc = p.image_url || p.main_image_url;
                           const { label, variant } = getOriginLabel(
                             p.origin,
@@ -773,7 +789,11 @@ function OrcamentosPage() {
                           return (
                             <div
                               key={p.id}
-                              className="flex items-center gap-3 p-2.5 hover:bg-secondary/50 cursor-pointer transition-colors border-b last:border-b-0"
+                              id={`quote-form-catalog-${index}`}
+                              role="option"
+                              aria-selected={index === productActiveIndex}
+                              className={`flex items-center gap-3 p-2.5 hover:bg-secondary/50 cursor-pointer transition-colors border-b last:border-b-0 ${index === productActiveIndex ? "bg-secondary/60" : ""}`}
+                              onMouseEnter={() => setProductActiveIndex(index)}
                               onClick={() => handleSelectProduct(p)}
                             >
                               {imgSrc ? (
@@ -788,7 +808,9 @@ function OrcamentosPage() {
                                 </div>
                               )}
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium truncate">{p.name}</p>
+                                <p className="text-sm font-medium truncate">
+                                  <HighlightedName text={p.name} term={productSearch} />
+                                </p>
                                 <div className="flex items-center gap-1.5 mt-0.5">
                                   <StatusBadge variant={variant}>{label}</StatusBadge>
                                   {p.internal_sku && (

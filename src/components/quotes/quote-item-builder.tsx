@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Package, Search, X, Truck, Plus, Trash2, Settings2 } from "lucide-react";
+import { Package, X, Truck, Plus, Trash2, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { SupplierCombinationWrapper } from "./supplier-combination-wrapper";
 import { useAuth } from "@/hooks/use-auth";
 import { Textarea } from "@/components/ui/textarea";
-import { catalogEmptyMessage, matchesCatalogSearch } from "@/lib/catalog-search";
+import { catalogEmptyMessage } from "@/lib/catalog-search";
+import { CatalogSearchInput, HighlightedName } from "@/components/quotes/catalog-search-input";
+import { useCatalogSearch, useScrollActiveIntoView } from "@/hooks/use-catalog-search";
 import type { QuoteItemCalculation } from "@/types/combinationTypes";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -286,20 +288,27 @@ export function QuoteItemBuilder({
     },
   });
 
-  const filteredProducts = useMemo(() => {
+  const originProducts = useMemo(() => {
     return (
       catalogProducts?.filter((p) => {
-        const matchesSearch = matchesCatalogSearch(p, productSearch);
         let matchesOrigin = true;
         if (productFilterOrigin === "manual")
           matchesOrigin = (p.origin === "manual" || !p.origin) && !p.imported_from_supplier;
         if (productFilterOrigin === "supplier")
           matchesOrigin = p.origin === "supplier_import" || p.imported_from_supplier === true;
         if (productFilterOrigin === "service") matchesOrigin = p.type === "service";
-        return matchesSearch && matchesOrigin;
+        return matchesOrigin;
       }) || []
     );
-  }, [catalogProducts, productSearch, productFilterOrigin]);
+  }, [catalogProducts, productFilterOrigin]);
+
+  const {
+    results: filteredProducts,
+    completion: productCompletion,
+    activeIndex: productActiveIndex,
+    setActiveIndex: setProductActiveIndex,
+  } = useCatalogSearch(originProducts, productSearch);
+  useScrollActiveIntoView("quote-builder-catalog", productActiveIndex);
 
   function addItem(product?: CatalogProduct) {
     const isSupplier = !!(
@@ -1050,14 +1059,18 @@ export function QuoteItemBuilder({
 
           {/* Busca */}
           <div className="flex items-center gap-2 p-2 border rounded-md bg-background">
-            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-            <input
-              type="text"
+            <CatalogSearchInput
+              listId="quote-builder-catalog"
               placeholder="Buscar por nome ou SKU..."
               value={productSearch}
-              onChange={(e) => setProductSearch(e.target.value)}
+              onChange={setProductSearch}
+              completion={productCompletion}
+              resultCount={filteredProducts.length}
+              activeIndex={productActiveIndex}
+              onActiveIndexChange={setProductActiveIndex}
+              onPick={(i) => addItem(filteredProducts[i])}
+              onEscape={() => setShowProductPicker(false)}
               autoFocus
-              className="flex-1 bg-transparent text-sm outline-none"
             />
           </div>
 
@@ -1084,7 +1097,11 @@ export function QuoteItemBuilder({
           </div>
 
           {/* Lista de produtos */}
-          <div className="max-h-52 overflow-y-auto border rounded-md divide-y">
+          <div
+            id="quote-builder-catalog"
+            role="listbox"
+            className="max-h-52 overflow-y-auto border rounded-md divide-y"
+          >
             {filteredProducts.length === 0 ? (
               <div
                 className={`p-4 text-center text-sm ${catalogError ? "text-destructive" : "text-muted-foreground"}`}
@@ -1098,12 +1115,16 @@ export function QuoteItemBuilder({
                 })}
               </div>
             ) : (
-              filteredProducts.map((p) => {
+              filteredProducts.map((p, index) => {
                 const imgSrc = p.image_url || p.main_image_url;
                 return (
                   <div
                     key={p.id}
-                    className="flex items-center gap-3 p-2.5 hover:bg-secondary/50 cursor-pointer transition-colors"
+                    id={`quote-builder-catalog-${index}`}
+                    role="option"
+                    aria-selected={index === productActiveIndex}
+                    className={`flex items-center gap-3 p-2.5 hover:bg-secondary/50 cursor-pointer transition-colors ${index === productActiveIndex ? "bg-secondary/60" : ""}`}
+                    onMouseEnter={() => setProductActiveIndex(index)}
                     onClick={() => addItem(p)}
                   >
                     {imgSrc ? (
@@ -1118,7 +1139,9 @@ export function QuoteItemBuilder({
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{p.name}</p>
+                      <p className="text-sm font-medium truncate">
+                        <HighlightedName text={p.name} term={productSearch} />
+                      </p>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         {p.supplier_name && (
                           <span className="text-[9px] text-sky-600 flex items-center gap-0.5">
